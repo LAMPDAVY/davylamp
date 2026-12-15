@@ -1,0 +1,8 @@
+.DS_Store
+.env
+node_modules/
+.wrangler/
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/
+index/out/
