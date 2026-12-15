@@ -2,16 +2,23 @@
 //   bun run scan                 scan every target, print trees, write out/<id>.json
 //   bun run scan usdc-ethereum   scan one target
 //   bun run scan 0x...           resolve a single address on Ethereum
+//   bun run scan robinhood:0x... resolve a single address on another chain
 import { mkdir, writeFile } from 'node:fs/promises'
 import { isAddress } from 'viem'
+import { CHAIN_KEYS, type ChainKey } from './chains'
 import { resolve } from './resolve'
 import { render, scanTarget } from './scan'
 import { TARGETS } from './targets'
 
 async function main() {
   const arg = process.argv[2]
-  if (arg && isAddress(arg)) {
-    console.log(JSON.stringify(await resolve('ethereum', arg), null, 2))
+  const [maybeChain, maybeAddress] = arg?.includes(':') ? arg.split(':') : ['ethereum', arg]
+  if (maybeAddress && isAddress(maybeAddress)) {
+    if (!CHAIN_KEYS.includes(maybeChain as ChainKey)) {
+      console.error(`unknown chain: ${maybeChain}. Known: ${CHAIN_KEYS.join(', ')}`)
+      process.exit(1)
+    }
+    console.log(JSON.stringify(await resolve(maybeChain as ChainKey, maybeAddress), null, 2))
     return
   }
   const targets = arg ? TARGETS.filter((t) => t.id === arg) : TARGETS

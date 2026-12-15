@@ -10,11 +10,43 @@ export const robinhood = defineChain({
 
 export type ChainKey = 'ethereum' | 'arbitrum' | 'base' | 'robinhood'
 
-const CHAINS: Record<ChainKey, { chain: Chain; env: string; fallback: string }> = {
+interface ChainConfig {
+  chain: Chain
+  env: string
+  fallback: string
+  /**
+   * Widest eth_getLogs block range the fallback RPC accepts for a single-topic query, or undefined when
+   * it serves no historical logs (public Ethereum and Base endpoints need an archive key). Override with
+   * <ENV>_LOG_RANGE, for example ETH_RPC_URL_LOG_RANGE=10000000 for an archive endpoint.
+   */
+  logRange?: bigint
+}
+
+const CHAINS: Record<ChainKey, ChainConfig> = {
   ethereum: { chain: mainnet, env: 'ETH_RPC_URL', fallback: 'https://ethereum-rpc.publicnode.com' },
-  arbitrum: { chain: arbitrum, env: 'ARBITRUM_RPC_URL', fallback: 'https://arb1.arbitrum.io/rpc' },
+  arbitrum: {
+    chain: arbitrum,
+    env: 'ARBITRUM_RPC_URL',
+    fallback: 'https://arb1.arbitrum.io/rpc',
+    logRange: 10_000_000n,
+  },
   base: { chain: base, env: 'BASE_RPC_URL', fallback: 'https://mainnet.base.org' },
-  robinhood: { chain: robinhood, env: 'ROBINHOOD_RPC_URL', fallback: 'https://rpc.mainnet.chain.robinhood.com' },
+  robinhood: {
+    chain: robinhood,
+    env: 'ROBINHOOD_RPC_URL',
+    fallback: 'https://rpc.mainnet.chain.robinhood.com',
+    logRange: 10_000_000n,
+  },
+}
+
+/** Log range usable on this chain, or undefined when historical logs are unavailable. */
+export function logRange(key: ChainKey): bigint | undefined {
+  const cfg = CHAINS[key]
+  const override = process.env[`${cfg.env}_LOG_RANGE`]
+  if (override) return BigInt(override)
+  // A custom RPC URL may not share the fallback's limits.
+  if (process.env[cfg.env]) return undefined
+  return cfg.logRange
 }
 
 export const CHAIN_KEYS = Object.keys(CHAINS) as ChainKey[]

@@ -30,9 +30,18 @@ cp .env.example .env   # optional: your own RPC URLs
 ```sh
 bun run ci                       # every CI check, locally
 bun run contracts:test           # Foundry tests, including curve gas benchmarks
-bun run --cwd index scan         # scan the configured targets
-bun run --cwd index scan 0x...   # resolve who controls one address on Ethereum
+bun run --cwd index scan                 # scan the 20 targets of universe v0
+bun run --cwd index scan usdc-base       # scan one target
+bun run --cwd index scan 0x...           # resolve who controls one address on Ethereum
+bun run --cwd index scan robinhood:0x... # same on arbitrum, base or robinhood
 ```
+
+The resolver follows getters, proxy admin slots, Safe and legacy multisig signers, OpenZeppelin and
+Compound timelocks, AccessControl role members, ds-auth authorities and L1-to-L2 address aliases, then
+checks every key it reaches for an on-chain signature on all four chains. Role members of AccessControl
+contracts come from `RoleGranted` logs where the RPC serves them; free public Ethereum endpoints do not,
+so set `ETH_RPC_URL` to an archive endpoint and `ETH_RPC_URL_LOG_RANGE` to its block range for complete
+results there.
 
 ## Curve verification cost
 
