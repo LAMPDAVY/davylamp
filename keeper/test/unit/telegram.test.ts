@@ -115,8 +115,11 @@ describe("worker", () => {
     TELEGRAM_ADMIN_IDS: "7",
   };
   async function post(update: unknown, secret?: string): Promise<Response> {
-    globalThis.fetch = (async (url: string, init: RequestInit) => {
-      sent.push({ url, body: JSON.parse(String(init.body)) });
+    globalThis.fetch = (async (input: string | Request, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.url;
+      // Chain RPC calls go through fetch too; they fail here, as an unreachable RPC would.
+      if (!url.startsWith("https://api.telegram.org/")) return new Response("unavailable", { status: 503 });
+      sent.push({ url, body: JSON.parse(String(init?.body)) });
       return new Response("{}");
     }) as unknown as typeof fetch;
     const waits: Promise<unknown>[] = [];
@@ -140,9 +143,11 @@ describe("worker", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.body.text).toContain("Only the keeper's admins");
   });
-  test("/status before deployment says so", async () => {
+  test("/status when the chain cannot be read says so instead of staying silent", async () => {
     await post(msg("/status"), "hook");
-    expect(sent[0]!.body.text).toContain("no lamp or mirrors deployed yet");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.body.text).toContain("could not read the chain");
+    expect(sent[0]!.url).toBe("https://api.telegram.org/bottoken/sendMessage");
     expect(sent[0]!.url).toBe("https://api.telegram.org/bottoken/sendMessage");
   });
   test("unknown paths are 404", async () => {
