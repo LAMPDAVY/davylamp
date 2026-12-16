@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "scan": "bun run src/index.ts",
+    "scan": "bun --env-file=../.env src/index.ts",
     "test": "bun test"
   },
   "dependencies": {

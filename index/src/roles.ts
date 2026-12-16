@@ -1,5 +1,6 @@
 import { getAddress, keccak256, parseAbi, parseAbiItem, toBytes, type Address, type Hex } from 'viem'
-import { client, logRange, type ChainKey } from './chains'
+import { client, etherscanChainId, logRange, type ChainKey } from './chains'
+import { etherscanLogs } from './etherscan'
 
 /** Role names whose hash we recognise. Unknown hashes are reported raw. */
 const ROLE_NAMES = [
@@ -20,6 +21,10 @@ const ROLE_NAMES = [
   'EMERGENCY_ADMIN',
   'RISK_ADMIN',
   'ASSET_LISTING_ADMIN',
+  // Ethena (USDe) minting contract.
+  'GATEKEEPER_ROLE',
+  'REDEEMER_ROLE',
+  'COLLATERAL_MANAGER_ROLE',
 ] as const
 
 export const DEFAULT_ADMIN_ROLE: Hex = `0x${'0'.repeat(64)}`
@@ -40,13 +45,14 @@ const ABI = parseAbi([
 ])
 
 const GRANTED = parseAbiItem('event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)')
+const GRANTED_TOPIC = keccak256(toBytes('RoleGranted(bytes32,address,address)'))
 
 export interface RoleMember {
   role: Hex
   account: Address
 }
 
-export type MemberSource = 'enumerable' | 'logs' | 'hints' | 'none'
+export type MemberSource = 'enumerable' | 'logs' | 'etherscan' | 'hints' | 'none'
 
 export interface Members {
   members: RoleMember[]
@@ -75,10 +81,24 @@ export async function roleMembers(chain: ChainKey, address: Address, hints: Addr
     }
   }
 
-  // 2. RoleGranted history: complete for every role hash, where the RPC serves logs.
-  let fromLogs = false
+  // 2. RoleGranted history: complete for every role hash. Etherscan where its free plan covers the chain,
+  //    otherwise the RPC where it serves historical logs.
+  let history: 'etherscan' | 'logs' | undefined
+  const esChain = etherscanChainId(chain)
+  if (esChain !== undefined) {
+    try {
+      const logs = await etherscanLogs(esChain, address, GRANTED_TOPIC)
+      for (const l of logs) {
+        const [, role, account] = l.topics
+        if (role && account) add(role, getAddress(`0x${account.slice(26)}`))
+      }
+      history = 'etherscan'
+    } catch {
+      // Fall through to the RPC.
+    }
+  }
   const range = logRange(chain)
-  if (range !== undefined) {
+  if (history === undefined && range !== undefined) {
     try {
       const head = await c.getBlockNumber()
       for (let from = 0n; from <= head; from += range) {
@@ -86,11 +106,12 @@ export async function roleMembers(chain: ChainKey, address: Address, hints: Addr
         const logs = await c.getLogs({ address, event: GRANTED, fromBlock: from, toBlock: to })
         for (const l of logs) add(l.args.role!, l.args.account!)
       }
-      fromLogs = true
+      history = 'logs'
     } catch {
       // Fall through to hints.
     }
   }
+  const fromLogs = history !== undefined
 
   // 3. Hints: addresses documented by the project, checked against every known role.
   if (!fromLogs) {
@@ -109,6 +130,6 @@ export async function roleMembers(chain: ChainKey, address: Address, hints: Addr
     if (has) verified.push(m)
   }
 
-  const source: MemberSource = fromLogs ? 'logs' : enumerable ? 'enumerable' : hints.length ? 'hints' : 'none'
+  const source: MemberSource = history ?? (enumerable ? 'enumerable' : hints.length ? 'hints' : 'none')
   return { members: verified, source }
 }
