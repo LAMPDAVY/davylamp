@@ -193,6 +193,7 @@ Q         = (x_counter, the even square root)</code></pre>
           <li>opening a recovery path based on hash preimages, which Shor's algorithm does not weaken;</li>
           <li>lengthening timelocks so that a forged admin action can be seen and contested.</li>
         </ul>
+        <p>For a Safe, <code>DavySafeGuard</code> does the last of these without changing the Safe's owners. Below the limit it lets every transaction through. At or above it, the owners can only queue transactions into a timelock module with a minimum cooldown, so a transaction signed with forged keys waits where a post-quantum signer, a council or a vote can cancel it. The guard cannot tell a forged ECDSA signature from a real one; a delay is something an attacker cannot forge. It is tested against the Safe 1.4.1 contracts and the canonical deployment.</p>
         <p>The repository includes an example vault that does the first two. At deposit, each user commits to <code>keccak256(secret, destination)</code>. Once the lamp trips, ordinary withdrawals stop and users exit by revealing the secret, which pays only to the committed destination. Anyone who copies the secret from the mempool can only send the funds where the owner already chose.</p>
 
         <h2 id="index">The index</h2>
@@ -203,9 +204,11 @@ Q         = (x_counter, the even square root)</code></pre>
           <li><strong>Resolve each role holder recursively.</strong> The scanner follows proxy admin slots, Safe and older multisigs, OpenZeppelin and Compound timelocks, governors, ds-auth authorities, AccessControl role members from full event history, and addresses relayed from Ethereum to layer 2 through Arbitrum's alias.</li>
           <li><strong>Check every key</strong> at the end of a path on Ethereum, Arbitrum One, Base and Robinhood Chain for a past signature that revealed its public key.</li>
           <li><strong>Separate what a protocol can fix today</strong> (an exposed key acting alone, which a fresh multisig or timelock would fix) from what waits on post-quantum signatures (exposed keys inside a multisig).</li>
+          <li><strong>Grade each role on two axes.</strong> Exposure asks whether keys that have already revealed their public key can exercise the role, counting multisig thresholds; that is the risk from a slow machine working through published keys. Signature dependence asks how fast ECDSA signatures alone can exercise it, exposed or not; that is the risk from a machine fast enough to break a key from a transaction waiting in the mempool [7]. A timelock of at least 48 hours that others can contest, or a path through token governance, scores better on the second axis. Anything the scanner could not resolve is graded as the worst case and marked uncertain.</li>
         </ol>
         <h3>First universe</h3>
         <p>The first scan covers 20 targets across the four chains: stablecoins, wrapped assets, lending markets and the rollups themselves. It found 195 keys, of which 130 have already revealed their public key. In 7 of the 20 targets, a privileged role is held directly by a single exposed key with no multisig or timelock in front of it.</p>
+        <p>On the two axes, counting only the powers that can take everything (upgrade, mint, ownership and chain ownership): in 10 of the 20 targets, keys that are already exposed can exercise such a power, and in 16 of the 20, ECDSA signers can exercise one with no delay at all. Only 4 targets route every such power through token governance. Fresh keys help with the first axis but not the second, which is why the guard in the previous section forces a delay rather than checking keys.</p>
         <div class="note"><p>Per-protocol results are shared with each protocol before anything is published. Public reports will follow only after each protocol has had the chance to respond.</p></div>
         <h3>What the index does not yet measure</h3>
         <p>A role's power differs between protocols: a minter capped by a rate limit is not the same as an unrestricted minter. The first reports will list role holders and exposure; rating the power of each role is the next step of the method. Results are reproducible from public chain data with the open scanner.</p>
@@ -241,8 +244,8 @@ Q         = (x_counter, the even square root)</code></pre>
         <h2 id="status">Status and plan</h2>
         <table>
           <tbody>
-            <tr><td>December 2026</td><td>Lamp, on-chain beacon verification, layer 2 relay and mirror, integrator guard and the first index universe written and tested.</td></tr>
-            <tr><td>January 2027</td><td>Static analysis in CI, an independent verifier for the target points, the relay keeper, deployment scripts.</td></tr>
+            <tr><td>December 2026</td><td>Lamp, on-chain beacon verification, layer 2 relay and mirror, integrator and Safe guards, the relay keeper, static analysis in CI, an independent verifier for the target points, and the first index universe on two axes, written and tested.</td></tr>
+            <tr><td>January 2027</td><td>Deployment scripts with a dry run on both testnets, symbolic tests for the guard and mirror.</td></tr>
             <tr><td>February 2027</td><td>Public testnet on Robinhood Chain testnet and Arbitrum Sepolia, in parallel with the external audit.</td></tr>
             <tr><td>March 2027</td><td>Mainnet on Ethereum, Arbitrum One and Robinhood Chain, with funded bounties on every armed rung.</td></tr>
             <tr><td>Spring 2027</td><td>First Davy Index reports, after each protocol has had the chance to respond.</td></tr>
