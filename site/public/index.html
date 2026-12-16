@@ -316,8 +316,8 @@
       <section id="timeline" aria-labelledby="timeline-heading">
         <h2 id="timeline-heading">Timeline</h2>
         <ol class="timeline">
-          <li class="now"><time>December 2026</time><p>Lamp contract, drand-derived target points, the Arbitrum One and Robinhood Chain copies, the integrator and Safe guards, the relay keeper, static analysis and an independent verifier written and tested. Index scanner covers 20 targets on two axes. Audit booking and sponsor talks under way.</p></li>
-          <li><time>January 2027</time><p>Deployment scripts with a dry run on both testnets, and symbolic tests for the guard and mirror.</p></li>
+          <li class="now"><time>December 2026</time><p>Lamp contract, drand-derived target points, the Arbitrum One and Robinhood Chain copies, the integrator and Safe guards, the relay keeper, static analysis, symbolic tests and an independent verifier written and tested. Index scanner covers 20 targets on two axes. Audit booking and sponsor talks under way.</p></li>
+          <li><time>January 2027</time><p>Deployment scripts with a dry run on Robinhood Chain testnet and Arbitrum Sepolia.</p></li>
           <li><time>February 2027</time><p>Public testnet on Robinhood Chain testnet and Arbitrum Sepolia, in parallel with the external audit.</p></li>
           <li><time>March 2027</time><p>Mainnet on Ethereum, Arbitrum One and Robinhood Chain, with funded bounties on every armed rung.</p></li>
           <li><time>Spring 2027</time><p>First Davy Index reports, published after each protocol has had the chance to respond.</p></li>
@@ -331,6 +331,7 @@
           <li>
             <time datetime="2026-12-16">16 December 2026</time>
             <ul>
+              <li><strong>Symbolic tests.</strong> Halmos now proves the copy, the guards and the relay correct for every input in CI. It found one bug, fixed the same day: a freshness check that could revert for an extreme setting. <a href="https://github.com/pacong12/davylamp/commit/c1e8ecb">c1e8ecb</a></li>
               <li><strong>Second axis in the index.</strong> Every role is now graded twice: can already-exposed keys exercise it, and how fast can ECDSA signatures alone exercise it, exposed or not. In 16 of the 20 targets, signers can exercise an upgrade, mint or ownership power with no delay. <a href="https://github.com/pacong12/davylamp/commit/552cad0">552cad0</a></li>
               <li><strong>Relay keeper.</strong> A scheduled worker relays the level when it changes and at least weekly, posts alerts to Telegram, and ships as a script anyone can run. Tested end to end with real relay transactions. <a href="https://github.com/pacong12/davylamp/commit/8784c64">8784c64</a></li>
               <li><strong>Safe guard.</strong> Once the lamp trips, a Safe's owners can only queue transactions into a timelock, where a forged one can be cancelled. Tested against the canonical Safe deployment. <a href="https://github.com/pacong12/davylamp/commit/94b2440">94b2440</a></li>
