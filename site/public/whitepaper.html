@@ -101,6 +101,7 @@
           <li><a href="#l2">Layer 2 copies</a></li>
           <li><a href="#integrate">Integrating</a></li>
           <li><a href="#index">The index</a></li>
+          <li><a href="#related">Related work</a></li>
           <li><a href="#security">Security</a></li>
           <li><a href="#limits">Limits</a></li>
           <li><a href="#status">Status and plan</a></li>
@@ -110,12 +111,12 @@
 
       <article>
         <h1>A safety lamp for elliptic-curve keys</h1>
-        <p class="meta">Davy whitepaper, draft 0.1, 16 December 2026. Contracts and scanner are open source under MIT; nothing is audited or deployed yet.</p>
+        <p class="meta">Davy whitepaper, draft 0.2, 16 December 2026. Contracts and scanner are open source under MIT; nothing is audited or deployed yet.</p>
 
         <p class="abstract">Almost every account and admin key on Ethereum is an ECDSA key on secp256k1, which a large enough quantum computer can break. Davy gives contracts two things they do not have today. The Davy Lamp is an on-chain threat level that rises when anyone solves the discrete logarithm of a public key whose private key nobody knows, on curves of increasing size. The Davy Index follows each protocol's privileged roles down to the keys behind them and reports which of those keys have already revealed their public key on-chain.</p>
 
         <h2 id="problem">The problem</h2>
-        <p>An Ethereum address is a hash of a public key, so a key that has never signed anything hides its public key. The first signature reveals it, and from then on the key is only as safe as the elliptic-curve discrete logarithm problem. Shor's algorithm solves that problem in polynomial time; published resource estimates for a 256-bit curve are in the low thousands of logical qubits [1]. Nobody can say when such a machine will exist, but the migration it requires (new signature schemes, new account types, governance changes in every protocol) takes years.</p>
+        <p>An Ethereum address is a hash of a public key, so a key that has never signed anything hides its public key. The first signature reveals it, and from then on the key is only as safe as the elliptic-curve discrete logarithm problem. Shor's algorithm solves that problem in polynomial time. The estimate for secp256k1 has fallen from about 2,330 logical qubits in 2017 [1] to at most 1,200 logical qubits and 90 million Toffoli gates in 2026, which the same work translates into fewer than half a million physical qubits running for minutes [7]. Nobody can say when such a machine will exist, but the migration it requires (new signature schemes, new account types, governance changes in every protocol) takes years.</p>
         <p>Two pieces of information are missing on-chain:</p>
         <ul>
           <li><strong>A signal.</strong> No contract can tell whether elliptic-curve keys of a given size have become breakable. Protocols that want to switch to a safer mode, such as a hash-based recovery path, have nothing to switch on except an admin decision, made by the same keys that would be at risk.</li>
@@ -124,7 +125,8 @@
 
         <h2 id="lamp">The lamp</h2>
         <p>The lamp is a ladder of rungs. Each rung is a public point <code>Q</code> on an elliptic curve whose private key <code>k</code> with <code>k · G = Q</code> nobody knows. Anyone who submits that <code>k</code> trips the rung, takes its bounty, and raises a level that every reading contract can see.</p>
-        <p>The best classical attack on a well-chosen curve, Pollard's rho, needs about 2<sup>b/2</sup> group operations for a b-bit curve. The largest prime-field elliptic-curve discrete logarithm solved in public is 112 bits [2]. A 160-bit rung needs about 2<sup>80</sup> operations, roughly 2<sup>24</sup> times that record. A valid key for it is therefore evidence of new capability, quantum or otherwise.</p>
+        <p>The best classical attack on a well-chosen curve, Pollard's rho, needs about 2<sup>b/2</sup> group operations for a b-bit curve. The largest prime-field elliptic-curve discrete logarithm solved in public is 112 bits [2]. A 160-bit rung needs about 2<sup>80</sup> operations, roughly 2<sup>24</sup> times that record. A valid key for it is therefore evidence of new capability, quantum or otherwise. Bitcoin puzzle keys of up to 130 bits have been found, but those keys lie in a known small interval, which cuts the work to about 2<sup>65</sup>; the lamp's rungs are full-size problems.</p>
+        <p>A ladder matters because quantum cost grows with key size: the logical qubits needed scale roughly linearly with the curve's size and the gate count faster [1]. A machine that grows gradually should break a 160-bit rung well before it can break secp256k1, which gives contracts a warning a single 256-bit canary cannot.</p>
 
         <table>
           <thead><tr><th>Rung</th><th>Curve</th><th>Tier and level</th><th class="n">Reveal gas</th></tr></thead>
@@ -208,6 +210,11 @@ Q         = (x_counter, the even square root)</code></pre>
         <h3>What the index does not yet measure</h3>
         <p>A role's power differs between protocols: a minter capped by a rate limit is not the same as an unrestricted minter. The first reports will list role holders and exposure; rating the power of each role is the next step of the method. Results are reproducible from public chain data with the open scanner.</p>
 
+        <h2 id="related">Related work</h2>
+        <p>Quantum canaries have been proposed before. Sattath and Wyborski describe a bounty puzzle whose claim starts a countdown to new consensus rules [8]. A 2022 design sets a single safety flag when someone forges a signature on a published message [9]. QCAP builds a Bitcoin address that only a break of secp192r1 can spend, from a multi-party ceremony and a zero-knowledge proof [10], and a 2026 Bitcoin mailing-list proposal does the same at 160 bits. On Cardano, a canary at a nothing-up-my-sleeve secp256k1 point gates the classical spending path of several wallets [11].</p>
+        <p>Davy differs in three ways. It is a ladder from 160 to 256 bits instead of a single target, so the first warning comes early. Its target points are derived from a beacon that the contract verifies itself, with no ceremony to trust. And its level is a value that any contract on Ethereum and two rollups can read, so the response can be automatic.</p>
+        <p>On exposure, recent studies count ether: about 42 million ETH, more than half of what sits outside staking, is held by accounts whose public key is already on-chain [12]. The Davy Index counts something different, which protocols those keys control.</p>
+
         <h2 id="security">Security</h2>
         <table>
           <thead><tr><th>Risk</th><th>How Davy handles it</th></tr></thead>
@@ -226,7 +233,7 @@ Q         = (x_counter, the even square root)</code></pre>
         <h2 id="limits">Limits</h2>
         <ul>
           <li><strong>A quiet lamp is not proof of safety.</strong> An attacker with a working machine might prefer stealing to claiming a bounty. The lamp gives the first public researcher with that capability a legitimate, paid way to show it, and its bounties are meant to make that worthwhile. A tripped rung is strong evidence; an untripped one is only the absence of it.</li>
-          <li><strong>The lamp does not say why a key fell.</strong> A classical breakthrough on these curves would trip it as well. Either way, keys of that size are no longer safe, which is what readers need to know.</li>
+          <li><strong>The lamp does not say why a key fell.</strong> A classical breakthrough would trip it as well. A December 2026 preprint claims the first subexponential classical algorithm for prime-order curves; its authors place the crossover with Pollard's rho far beyond deployed sizes [13], but it shows the question is open. Either way, a tripped rung means keys of that size are no longer safe, which is what readers need to know.</li>
           <li><strong>Copies depend on their rollups.</strong> A mirror inherits the liveness and security of the rollup's messaging, and its freshness depends on someone relaying.</li>
           <li><strong>The index sees only on-chain control.</strong> Off-chain powers, such as a custodian's ability to freeze funds, are outside its scope.</li>
         </ul>
@@ -251,6 +258,13 @@ Q         = (x_counter, the even square root)</code></pre>
           <li>EIP-2537: Precompile for BLS12-381 curve operations. <a href="https://eips.ethereum.org/EIPS/eip-2537">eips.ethereum.org/EIPS/eip-2537</a></li>
           <li>RFC 9380: Hashing to Elliptic Curves. IETF, 2023.</li>
           <li>Arbitrum documentation: retryable tickets and address aliasing. <a href="https://docs.arbitrum.io">docs.arbitrum.io</a></li>
+          <li>R. Babbush, A. Zalcman, C. Gidney, M. Broughton, T. Khattar, H. Neven, T. Bergamaschi, J. Drake, D. Boneh. Securing elliptic curve cryptocurrencies against quantum vulnerabilities: resource estimates and mitigations. PRX Quantum 7, 031001, 2026. <a href="https://arxiv.org/abs/2603.28846">arXiv:2603.28846</a></li>
+          <li>O. Sattath, S. Wyborski. Protecting quantum procrastinators with signature lifting: a case study in cryptocurrencies. <a href="https://arxiv.org/abs/2303.06754">arXiv:2303.06754</a>, 2023.</li>
+          <li>S. Chen, E. Zhang. A cryptographic canary against quantum computers. Dora Research, 2022.</li>
+          <li>QCAP: a quantum canary address generation protocol. <a href="https://eprint.iacr.org/2026/618">IACR ePrint 2026/618</a>.</li>
+          <li>cardanobikes. cardano-quantum-canary. <a href="https://github.com/cardanobikes/cardano-quantum-canary">github.com/cardanobikes/cardano-quantum-canary</a>, 2026.</li>
+          <li>University of Pittsburgh and SeQure. Preprint on Ethereum accounts with exposed public keys, November 2026, as reported by eWeek.</li>
+          <li>Akshima, R. Bacho, Y.-H. Huang, E. Kiltz, A. Nishaburi, S. Nooripoor, N. Tittelbach, E. Wiedijk. A subexponential time algorithm for elliptic curve discrete logarithm. <a href="https://eprint.iacr.org/2026/3187">IACR ePrint 2026/3187</a>.</li>
         </ol>
       </article>
     </div>
