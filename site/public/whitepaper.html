@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Davy whitepaper: a quantum canary and key-exposure index for Ethereum</title>
+  <meta name="description" content="How the Davy Lamp turns bounties on elliptic-curve keys into an on-chain threat level, and how the Davy Index measures which protocols depend on keys that are already public.">
+  <meta name="theme-color" content="#E3E7EA">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4c3 5 6 8 6 13a6 6 0 0 1-12 0c0-5 3-8 6-13z' fill='%232B54C9'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --wall: #E3E7EA;
+      --wall-deep: #D3D9DE;
+      --paper: #F1F3F5;
+      --ink: #17202B;
+      --ink-soft: #46525F;
+      --flame: #2B54C9;
+      --measure: 40rem;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--wall);
+      color: var(--ink);
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      font-size: 1.0625rem;
+      line-height: 1.65;
+    }
+    a { color: var(--flame); text-underline-offset: 0.18em; }
+    a:hover { color: var(--ink); }
+    :focus-visible { outline: 3px solid var(--flame); outline-offset: 3px; border-radius: 2px; }
+
+    .wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; }
+    header.top { display: flex; justify-content: space-between; align-items: baseline; padding: 1.5rem 0 0.75rem; border-bottom: 1px solid var(--wall-deep); }
+    .mark { font-weight: 900; font-size: 1.25rem; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; }
+    nav a { color: var(--ink-soft); text-decoration: none; margin-left: 1.5rem; }
+    nav a:hover { color: var(--ink); }
+
+    .layout { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 4rem; padding: 3.5rem 0 4rem; }
+    .toc { position: sticky; top: 1.5rem; align-self: start; font-size: 0.92rem; }
+    .toc ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+    .toc li { counter-increment: s; margin: 0 0 0.45rem; }
+    .toc li::before { content: counter(s); display: inline-block; width: 1.6rem; color: var(--ink-soft); }
+    .toc a { color: var(--ink-soft); text-decoration: none; }
+    .toc a:hover { color: var(--ink); }
+
+    article { max-width: var(--measure); }
+    h1 { font-weight: 900; font-size: clamp(2.2rem, 4.6vw, 3.4rem); letter-spacing: -0.035em; line-height: 1.02; margin: 0 0 1rem; max-width: 16ch; }
+    .meta { color: var(--ink-soft); margin: 0 0 2.5rem; }
+    .abstract { font-size: 1.2rem; line-height: 1.55; margin: 0 0 3rem; }
+    article { counter-reset: h; }
+    h2 { counter-increment: h; font-weight: 900; font-size: 1.7rem; letter-spacing: -0.025em; line-height: 1.15; margin: 3.5rem 0 1rem; padding-top: 1.5rem; border-top: 1px solid var(--wall-deep); }
+    h2::before { content: counter(h) ". "; color: var(--ink-soft); }
+    h3 { font-size: 1.1rem; margin: 2rem 0 0.5rem; }
+    p, li { color: var(--ink); }
+    ul, ol { padding-left: 1.2rem; }
+    li { margin-bottom: 0.4rem; }
+    code { font-size: 0.92em; background: var(--paper); padding: 0.05em 0.3em; border-radius: 3px; overflow-wrap: anywhere; }
+    pre { background: var(--ink); color: #E3E7EA; padding: 1rem 1.25rem; border-radius: 4px; overflow-x: auto; font-size: 0.88rem; line-height: 1.5; }
+    pre code { background: none; padding: 0; color: inherit; }
+    table { border-collapse: collapse; width: 100%; margin: 1.25rem 0; font-size: 0.95rem; }
+    th, td { text-align: left; padding: 0.55rem 0.75rem 0.55rem 0; border-bottom: 1px solid var(--wall-deep); vertical-align: top; }
+    th { font-weight: 700; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .note { background: var(--paper); border-left: 3px solid var(--flame); padding: 0.9rem 1.1rem; margin: 1.5rem 0; }
+    .note p { margin: 0; }
+    .refs li { font-size: 0.95rem; color: var(--ink-soft); }
+    footer { padding: 2rem 0 3rem; color: var(--ink-soft); font-size: 0.9rem; border-top: 1px solid var(--wall-deep); }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 2.5rem; }
+      .toc { display: none; }
+      nav a:not(:last-child) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="mark" href="/">Davy</a>
+      <nav aria-label="Main">
+        <a href="/#lamp">The lamp</a>
+        <a href="/#index">The index</a>
+        <a href="/#changelog">Changelog</a>
+        <a href="https://github.com/pacong12/davylamp">Code</a>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="Contents">
+        <ol>
+          <li><a href="#problem">The problem</a></li>
+          <li><a href="#lamp">The lamp</a></li>
+          <li><a href="#points">Target points</a></li>
+          <li><a href="#claims">Claiming a rung</a></li>
+          <li><a href="#l2">Layer 2 copies</a></li>
+          <li><a href="#integrate">Integrating</a></li>
+          <li><a href="#index">The index</a></li>
+          <li><a href="#security">Security</a></li>
+          <li><a href="#limits">Limits</a></li>
+          <li><a href="#status">Status and plan</a></li>
+          <li><a href="#refs">References</a></li>
+        </ol>
+      </nav>
+
+      <article>
+        <h1>A safety lamp for elliptic-curve keys</h1>
+        <p class="meta">Davy whitepaper, draft 0.1, 16 December 2026. Contracts and scanner are open source under MIT; nothing is audited or deployed yet.</p>
+
+        <p class="abstract">Almost every account and admin key on Ethereum is an ECDSA key on secp256k1, which a large enough quantum computer can break. Davy gives contracts two things they do not have today. The Davy Lamp is an on-chain threat level that rises when anyone solves the discrete logarithm of a public key whose private key nobody knows, on curves of increasing size. The Davy Index follows each protocol's privileged roles down to the keys behind them and reports which of those keys have already revealed their public key on-chain.</p>
+
+        <h2 id="problem">The problem</h2>
+        <p>An Ethereum address is a hash of a public key, so a key that has never signed anything hides its public key. The first signature reveals it, and from then on the key is only as safe as the elliptic-curve discrete logarithm problem. Shor's algorithm solves that problem in polynomial time; published resource estimates for a 256-bit curve are in the low thousands of logical qubits [1]. Nobody can say when such a machine will exist, but the migration it requires (new signature schemes, new account types, governance changes in every protocol) takes years.</p>
+        <p>Two pieces of information are missing on-chain:</p>
+        <ul>
+          <li><strong>A signal.</strong> No contract can tell whether elliptic-curve keys of a given size have become breakable. Protocols that want to switch to a safer mode, such as a hash-based recovery path, have nothing to switch on except an admin decision, made by the same keys that would be at risk.</li>
+          <li><strong>A measure.</strong> Nobody publishes which protocols are controlled by keys whose public keys are already exposed, and which of those keys act alone, without a multisig or timelock in front of them.</li>
+        </ul>
+
+        <h2 id="lamp">The lamp</h2>
+        <p>The lamp is a ladder of rungs. Each rung is a public point <code>Q</code> on an elliptic curve whose private key <code>k</code> with <code>k · G = Q</code> nobody knows. Anyone who submits that <code>k</code> trips the rung, takes its bounty, and raises a level that every reading contract can see.</p>
+        <p>The best classical attack on a well-chosen curve, Pollard's rho, needs about 2<sup>b/2</sup> group operations for a b-bit curve. The largest prime-field elliptic-curve discrete logarithm solved in public is 112 bits [2]. A 160-bit rung needs about 2<sup>80</sup> operations, roughly 2<sup>24</sup> times that record. A valid key for it is therefore evidence of new capability, quantum or otherwise.</p>
+
+        <table>
+          <thead><tr><th>Rung</th><th>Curve</th><th>Tier and level</th><th class="n">Reveal gas</th></tr></thead>
+          <tbody>
+            <tr><td>256 bits</td><td>secp256k1</td><td>Armed, threat 4</td><td class="n">about 46,000</td></tr>
+            <tr><td>224 bits</td><td>secp224k1</td><td>Armed, threat 3</td><td class="n">about 375,000</td></tr>
+            <tr><td>192 bits</td><td>secp192k1</td><td>Armed, threat 2</td><td class="n">about 329,000</td></tr>
+            <tr><td>160 bits</td><td>secp160k1</td><td>Armed, threat 1</td><td class="n">about 335,000</td></tr>
+            <tr><td>112 to 128 bits</td><td>custom curves</td><td>Warning, levels 1 to 2</td><td class="n">planned</td></tr>
+            <tr><td>16 to 96 bits</td><td>custom curves</td><td>Training, separate contract</td><td class="n">planned</td></tr>
+          </tbody>
+        </table>
+        <p>Armed rungs move <code>threatLevel</code>, from 0 to 4. Warning rungs are reachable classically at high cost, so they move a separate <code>warningLevel</code> that is informational only and must never trigger an automatic response. Training rungs are solvable today and live in their own contract, away from the signal, as a public leaderboard for tools.</p>
+        <p>The 256-bit rung is secp256k1 itself and is checked through the <code>ecrecover</code> precompile: with <code>R = G</code>, message hash 0 and <code>s = k · G<sub>x</sub> mod n</code>, <code>ecrecover</code> returns the address of <code>k · G</code>. The smaller curves all have <code>a = 0</code> and are checked by a Solidity scalar multiplication.</p>
+        <p>The lamp makes three promises to readers:</p>
+        <ul>
+          <li><strong>Levels only rise.</strong> A tripped rung stays tripped and no function lowers a level.</li>
+          <li><strong>No owner.</strong> There is no admin key, no upgrade path and no pause. Rungs are fixed at deployment.</li>
+          <li><strong>Funded from the first block.</strong> Anyone can add ETH to any untripped rung. Sponsors fund the armed rungs at launch.</li>
+        </ul>
+
+        <h2 id="points">Target points nobody can know</h2>
+        <p>A canary is worthless if its deployer could know a private key. Davy removes that possibility in two steps.</p>
+        <h3>Hash to the curve</h3>
+        <p>Each point is derived from a public seed by try-and-increment:</p>
+<pre><code>seed      = keccak256(DOMAIN, chainId, rungId, beacon)
+x_i       = keccak256(seed, i) mod p        for i = 0, 1, 2, ...
+counter   = first i for which x_i^3 + b is a square mod p
+Q         = (x_counter, the even square root)</code></pre>
+        <p>No one chooses <code>Q</code>, so no one knows its discrete logarithm. The constructor checks the derivation itself: it recomputes <code>x</code>, checks the curve equation and the even root, and checks with Euler's criterion that every earlier candidate was not a square. It never takes a square root, which keeps the code small. An independent TypeScript implementation derives the same points, and CI fails if the two disagree. The chain id in the seed keeps testnet points apart from mainnet points.</p>
+        <h3>A beacon the deployer cannot pick</h3>
+        <p>Hashing already makes each key unknowable, but a deployer could still try many seeds and keep one they like. The seed therefore comes from drand quicknet, a public threshold randomness beacon run by independent organisations [3]. The round is announced before it is produced. The constructor receives the round's BLS signature, verifies it on-chain against quicknet's public key with the BLS12-381 precompiles of EIP-2537 [4], and computes the randomness itself as <code>sha256</code> of the signature. A deployment with any other beacon value fails. Verification costs about 164,000 gas, inside a deployment of under 2 million gas.</p>
+
+        <h2 id="claims">Claiming a rung</h2>
+        <p>A key sent in plain sight could be copied from the mempool. Claims therefore take two transactions.</p>
+        <ol>
+          <li><strong>Commit</strong> <code>keccak256(chainId, lamp, rungId, k, solver, salt)</code>. The hash binds the key to the solver's address and does not reveal which rung it is for.</li>
+          <li><strong>Wait at least one block.</strong> Commitments expire after 50,400 blocks, about a week, and can be renewed.</li>
+          <li><strong>Reveal</strong> <code>k</code> and the salt. The contract finds the commitment for the caller, checks <code>k · G = Q</code>, marks the rung tripped, raises the level and pays the bounty, all in one transaction.</li>
+        </ol>
+        <p>The contract finishes every state change before it sends ETH. If the transfer fails, the amount is recorded for the solver to withdraw later, so a solver that cannot receive ETH can never block the signal.</p>
+
+        <h2 id="l2">Copies on layer 2</h2>
+        <p>Most activity happens on layer 2, so the lamp's levels are mirrored to Arbitrum One and Robinhood Chain. Both are Arbitrum Nitro chains and share the same messaging from Ethereum.</p>
+        <ul>
+          <li><strong>Relay on Ethereum.</strong> Anyone can call <code>relay</code> and pay the layer 2 fees. The relay reads the lamp itself, so the caller chooses only fees, never content. It sends the levels through the chain's own Inbox as a retryable ticket.</li>
+          <li><strong>Mirror on layer 2.</strong> The message arrives from the relay's address plus <code>0x1111…1111</code>, the alias Arbitrum gives to Ethereum senders, and the mirror accepts no other sender. There is no owner, no signer and no oracle committee: a mirror is exactly as trustworthy as the rollup's canonical messaging.</li>
+          <li><strong>Order does not matter.</strong> Retryable tickets can be redeemed late, out of order or twice. Every field of the mirror only moves forward, so an old message can never lower a level.</li>
+          <li><strong>Freshness is visible.</strong> The mirror stores the Ethereum time at which the levels were read. <code>isFresh(maxAge)</code> lets a reader require a recent reading, so a mirror nobody relays to cannot quietly hide a recent trip.</li>
+        </ul>
+        <p>A reference keeper relays whenever the lamp's level changes and at least once a week, and alerts a public channel. Its script is open, so anyone else can run one. A relay costs about 93,000 gas on Ethereum plus small layer 2 fees. A mirror for Base, which uses OP Stack messaging, is planned.</p>
+
+        <h2 id="integrate">Integrating</h2>
+        <p>Contracts on any of the three chains read one interface:</p>
+<pre><code>interface IDavyLampSignal {
+    function threatLevel() external view returns (uint8);   // 0 to 4, never decreases
+    function warningLevel() external view returns (uint8);  // informational only
+    function lastChange() external view returns (uint64);
+}</code></pre>
+        <p>The <code>DavyGuard</code> base contract wraps it. <code>whenThreatBelow(limit)</code> stops a function once the threat level reaches the limit; on layer 2 it also stops when the mirror has not been refreshed within the integrator's chosen age, for example 14 days. It fails closed: a stale mirror, a missing contract or a misconfiguration stops the function instead of letting it run. <code>whenThreatAtLeast(level)</code> does the opposite and opens a path only after a trip.</p>
+        <p>What a protocol should do at each level is its own decision. Reasonable responses at threat level 1 include:</p>
+        <ul>
+          <li>stopping actions authorised only by an ECDSA signature or by an externally owned account;</li>
+          <li>opening a recovery path based on hash preimages, which Shor's algorithm does not weaken;</li>
+          <li>lengthening timelocks so that a forged admin action can be seen and contested.</li>
+        </ul>
+        <p>The repository includes an example vault that does the first two. At deposit, each user commits to <code>keccak256(secret, destination)</code>. Once the lamp trips, ordinary withdrawals stop and users exit by revealing the secret, which pays only to the committed destination. Anyone who copies the secret from the mempool can only send the funds where the owner already chose.</p>
+
+        <h2 id="index">The index</h2>
+        <p>The Davy Index answers a narrower question than a security audit: if elliptic-curve keys with exposed public keys became forgeable, who could take control of this protocol?</p>
+        <h3>Method</h3>
+        <ol>
+          <li><strong>Start from a target</strong>, such as a token, a lending market or a rollup's core contracts, and list its privileged roles: upgrade, mint, pause, ownership and chain ownership.</li>
+          <li><strong>Resolve each role holder recursively.</strong> The scanner follows proxy admin slots, Safe and older multisigs, OpenZeppelin and Compound timelocks, governors, ds-auth authorities, AccessControl role members from full event history, and addresses relayed from Ethereum to layer 2 through Arbitrum's alias.</li>
+          <li><strong>Check every key</strong> at the end of a path on Ethereum, Arbitrum One, Base and Robinhood Chain for a past signature that revealed its public key.</li>
+          <li><strong>Separate what a protocol can fix today</strong> (an exposed key acting alone, which a fresh multisig or timelock would fix) from what waits on post-quantum signatures (exposed keys inside a multisig).</li>
+        </ol>
+        <h3>First universe</h3>
+        <p>The first scan covers 20 targets across the four chains: stablecoins, wrapped assets, lending markets and the rollups themselves. It found 195 keys, of which 130 have already revealed their public key. In 7 of the 20 targets, a privileged role is held directly by a single exposed key with no multisig or timelock in front of it.</p>
+        <div class="note"><p>Per-protocol results are shared with each protocol before anything is published. Public reports will follow only after each protocol has had the chance to respond.</p></div>
+        <h3>What the index does not yet measure</h3>
+        <p>A role's power differs between protocols: a minter capped by a rate limit is not the same as an unrestricted minter. The first reports will list role holders and exposure; rating the power of each role is the next step of the method. Results are reproducible from public chain data with the open scanner.</p>
+
+        <h2 id="security">Security</h2>
+        <table>
+          <thead><tr><th>Risk</th><th>How Davy handles it</th></tr></thead>
+          <tbody>
+            <tr><td>The deployer knows a target key</td><td>Points are hashed to the curve from a drand round that is verified on-chain and announced in advance.</td></tr>
+            <tr><td>A solver's key is copied from the mempool</td><td>Commit-reveal bound to the solver's address, with at least one block between the two.</td></tr>
+            <tr><td>Re-entry or a failing transfer during payment</td><td>All state is final before the transfer; a failed transfer is recorded for later withdrawal.</td></tr>
+            <tr><td>Someone lowers a level or switches the lamp off</td><td>No function lowers a level; no owner, upgrade or pause exists.</td></tr>
+            <tr><td>A forged or replayed layer 2 update</td><td>Only the relay's alias is accepted, and every field only moves forward.</td></tr>
+            <tr><td>The relay stops</td><td>Anyone can relay; readers can require freshness, and the guard fails closed on a stale mirror.</td></tr>
+            <tr><td>A failing precompile burns all gas</td><td>Every EIP-2537 call has a gas cap, used only at deployment.</td></tr>
+          </tbody>
+        </table>
+        <p>The contracts are tested with unit, fuzz and invariant tests: levels never decrease, levels always equal the highest tripped rung, and funds are conserved. The relay is also tested against the real Ethereum Inboxes of both chains on a fork. Static analysis in CI is being added, and an external audit is planned before mainnet.</p>
+
+        <h2 id="limits">Limits</h2>
+        <ul>
+          <li><strong>A quiet lamp is not proof of safety.</strong> An attacker with a working machine might prefer stealing to claiming a bounty. The lamp gives the first public researcher with that capability a legitimate, paid way to show it, and its bounties are meant to make that worthwhile. A tripped rung is strong evidence; an untripped one is only the absence of it.</li>
+          <li><strong>The lamp does not say why a key fell.</strong> A classical breakthrough on these curves would trip it as well. Either way, keys of that size are no longer safe, which is what readers need to know.</li>
+          <li><strong>Copies depend on their rollups.</strong> A mirror inherits the liveness and security of the rollup's messaging, and its freshness depends on someone relaying.</li>
+          <li><strong>The index sees only on-chain control.</strong> Off-chain powers, such as a custodian's ability to freeze funds, are outside its scope.</li>
+        </ul>
+
+        <h2 id="status">Status and plan</h2>
+        <table>
+          <tbody>
+            <tr><td>December 2026</td><td>Lamp, on-chain beacon verification, layer 2 relay and mirror, integrator guard and the first index universe written and tested.</td></tr>
+            <tr><td>January 2027</td><td>Static analysis in CI, an independent verifier for the target points, the relay keeper, deployment scripts.</td></tr>
+            <tr><td>February 2027</td><td>Public testnet on Robinhood Chain testnet and Arbitrum Sepolia, in parallel with the external audit.</td></tr>
+            <tr><td>March 2027</td><td>Mainnet on Ethereum, Arbitrum One and Robinhood Chain, with funded bounties on every armed rung.</td></tr>
+            <tr><td>Spring 2027</td><td>First Davy Index reports, after each protocol has had the chance to respond.</td></tr>
+          </tbody>
+        </table>
+        <p>Every change is listed in the <a href="/#changelog">changelog</a> and in the <a href="https://github.com/pacong12/davylamp">repository</a>.</p>
+
+        <h2 id="refs">References</h2>
+        <ol class="refs">
+          <li>M. Roetteler, M. Naehrig, K. Svore, K. Lauter. Quantum resource estimates for computing elliptic curve discrete logarithms. ASIACRYPT 2017.</li>
+          <li>J. Bos, M. Kaihara, T. Kleinjung, A. Lenstra, P. Montgomery. Solving a 112-bit prime elliptic curve discrete logarithm problem on game consoles using sloppy reduction. International Journal of Applied Cryptography, 2012.</li>
+          <li>drand. Quicknet network, scheme bls-unchained-g1-rfc9380. <a href="https://drand.love">drand.love</a></li>
+          <li>EIP-2537: Precompile for BLS12-381 curve operations. <a href="https://eips.ethereum.org/EIPS/eip-2537">eips.ethereum.org/EIPS/eip-2537</a></li>
+          <li>RFC 9380: Hashing to Elliptic Curves. IETF, 2023.</li>
+          <li>Arbitrum documentation: retryable tickets and address aliasing. <a href="https://docs.arbitrum.io">docs.arbitrum.io</a></li>
+        </ol>
+      </article>
+    </div>
+
+    <footer>Davy. Open source under the MIT licence.</footer>
+  </div>
+</body>
+</html>

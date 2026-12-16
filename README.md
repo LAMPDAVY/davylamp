@@ -7,6 +7,8 @@ Davy is quantum-risk infrastructure for EVM chains, named after the Davy lamp: t
 
 Status: early development. Nothing is deployed to mainnet. Contracts are unaudited.
 
+The design is described in the whitepaper, [`site/public/whitepaper.html`](site/public/whitepaper.html), served at `/whitepaper` on the site.
+
 ## Repository layout
 
 | Path | Contents |
