@@ -17,6 +17,7 @@ not deployed. Still to come: the relay keeper and the OP Stack mirror for Base.
 | `src/mirrors/DavyLampMirror.sol` | L2 side: accepts updates only from the relay's alias |
 | `src/interfaces/IDavyLampMirror.sol` | The signal plus `observedAt` and `isFresh`, as served on an L2 |
 | `src/guard/DavyGuard.sol` | Base contract for integrators: `whenThreatBelow`, `whenThreatAtLeast`, freshness |
+| `src/integrations/safe/DavySafeGuard.sol` | Safe transaction guard: at threat level 1, owner-signed transactions may only queue into a timelock |
 | `src/examples/GuardedVault.sol` | Example only: a vault that switches to a hash-based exit when the lamp trips |
 | `src/lib/PointDerivation.sol` | Checks that each target point is derived from the public beacon |
 | `src/lib/DrandQuicknet.sol` | Verifies a drand quicknet round on-chain (EIP-2537) and returns its randomness |
@@ -27,6 +28,7 @@ not deployed. Still to come: the relay keeper and the OP Stack mirror for Base.
 | `script/gen_bench_vectors.py` | Curve parameter checks and benchmark vectors |
 | `test/lamp/` | Unit, derivation and invariant tests of the lamp |
 | `test/guard/` | Guard and example vault tests |
+| `test/integrations/` | Safe guard tests on Safe v1.4.1 built from source, and on the canonical deployment by fork |
 | `test/relay/` | Relay and mirror tests, plus an optional fork test against the real Inboxes |
 | `test/bench/` | Gas benchmarks of the verifiers |
 
@@ -109,6 +111,25 @@ Measured by the tests (`forge test --mt test_gas -vv`):
 | Reveal, 256-bit rung (`ecrecover`) | about 46,000 |
 | `relay` on Ethereum, real Inbox (fork) | about 93,000 |
 | Mirror `update` on L2 | about 36,000 |
+| `DavySafeGuard` check, below threat / at threat (queue allowed) | about 14,000 / 30,000 |
+
+## Safe integration
+
+Most admin power the Index finds sits in Safes owned by keys whose public keys are already on-chain.
+`DavySafeGuard` is a Safe transaction guard for such a Safe. Below the threat limit it does nothing. At or
+above it (usually level 1), or while an L2 mirror is stale, the only owner-signed transaction it accepts is a
+plain call that queues a transaction into the Safe's Delay modifier (Zodiac Delay interface). Everything
+else reverts, including removing the guard or changing owners or modules directly. A forged transaction then
+waits out the cooldown, during which whoever the Safe trusts (a post-quantum signer module, a council) can
+skip it on the Delay. Module transactions bypass guards in Safe, so the Delay and post-quantum modules keep
+working, and removing the guard goes through the cooldown too.
+
+Setup for an existing Safe: deploy a Delay with a cooldown of at least the guard's `MIN_COOLDOWN`, enable it
+as a module on the Safe, enable the Safe as a module on the Delay, deploy `DavySafeGuard` for that Safe and
+Delay, and call `setGuard`. Tested with Safe v1.4.1 compiled from source and, by fork, with the canonical
+singleton `0x41675C09…7461a` and factory `0x4e1DCf7A…20ec67` on Ethereum. Safe 1.4.1 runs out of stack under
+via-IR, so `foundry.toml` compiles `lib/safe-smart-account` with the legacy code generator; tests deploy it
+from its artifact instead of importing it.
 
 ## Static analysis
 
