@@ -141,6 +141,15 @@
     .timeline .now time { color: var(--flame); }
     .timeline p { margin: 0; color: var(--ink-soft); }
 
+    .changelog { list-style: none; padding: 0; margin: 2rem 0 0; }
+    .changelog > li { display: grid; grid-template-columns: 12rem 1fr; gap: 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--wall-deep); }
+    .changelog time { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .changelog ul { margin: 0; padding-left: 1.1rem; color: var(--ink-soft); list-style: disc; max-width: 40rem; }
+    .changelog ul li { margin-bottom: 0.75rem; }
+    .changelog ul li:last-child { margin-bottom: 0; }
+    .changelog strong { color: var(--ink); }
+    .changelog a { font-variant-numeric: tabular-nums; }
+
     .contact { background: var(--ink); color: var(--wall); border-top: 0; }
     .contact h2, .contact h3 { color: var(--wall); }
     .contact p { color: #C3CCD5; }
@@ -157,7 +166,7 @@
       .lamp { width: 12rem; grid-row: 1; }
       .ladder li { grid-template-columns: 1fr; gap: 0.25rem; }
       .rules { grid-template-columns: 1fr; }
-      .timeline li { grid-template-columns: 1fr; gap: 0.25rem; }
+      .timeline li, .changelog > li { grid-template-columns: 1fr; gap: 0.25rem; }
       .figures div { grid-template-columns: 5.5rem 1fr; }
       nav a:not(:last-child) { display: none; }
     }
@@ -171,6 +180,7 @@
         <a href="#lamp">The lamp</a>
         <a href="#index">The index</a>
         <a href="#timeline">Timeline</a>
+        <a href="#changelog">Changelog</a>
         <a href="https://github.com/pacong12/davylamp">Code</a>
       </nav>
     </header>
@@ -305,11 +315,30 @@
       <section id="timeline" aria-labelledby="timeline-heading">
         <h2 id="timeline-heading">Timeline</h2>
         <ol class="timeline">
-          <li class="now"><time>December 2026</time><p>Curve verifiers and gas benchmarks published. Index scanner covers 20 targets. Audit booking and sponsor talks under way.</p></li>
-          <li><time>January 2027</time><p>Lamp contract, hash-to-curve derivation from drand, and the Arbitrum One and Robinhood Chain copies.</p></li>
+          <li class="now"><time>December 2026</time><p>Lamp contract, drand-derived target points, the Arbitrum One and Robinhood Chain copies and the integrator guard written and tested. Index scanner covers 20 targets. Audit booking and sponsor talks under way.</p></li>
+          <li><time>January 2027</time><p>Static analysis in CI, an independent verifier for the target points, the relay keeper, and deployment scripts.</p></li>
           <li><time>February 2027</time><p>Public testnet on Robinhood Chain testnet and Arbitrum Sepolia, in parallel with the external audit.</p></li>
           <li><time>March 2027</time><p>Mainnet on Ethereum, Arbitrum One and Robinhood Chain, with funded bounties on every armed rung.</p></li>
           <li><time>Spring 2027</time><p>First Davy Index reports, published after each protocol has had the chance to respond.</p></li>
+        </ol>
+      </section>
+
+      <section id="changelog" aria-labelledby="changelog-heading">
+        <h2 id="changelog-heading">Changelog</h2>
+        <p>What has shipped to the <a href="https://github.com/pacong12/davylamp">open repository</a>. Nothing is audited or deployed yet.</p>
+        <ol class="changelog">
+          <li>
+            <time datetime="2026-12-16">16 December 2026</time>
+            <ul>
+              <li><strong>Guard for integrators.</strong> A base contract that stops a function once the threat level reaches a limit, and on layer 2 also when the copy has not been refreshed recently. An example vault switches to a hash-based exit when the lamp trips. <a href="https://github.com/pacong12/davylamp/commit/afd2628">afd2628</a></li>
+              <li><strong>Copies on Arbitrum One and Robinhood Chain.</strong> Anyone can relay the lamp's level from Ethereum through each chain's own messaging. The copy accepts nothing else, and a late or repeated message can never lower it. Tested against the real Ethereum inboxes of both chains. <a href="https://github.com/pacong12/davylamp/commit/a406ecb">a406ecb</a></li>
+              <li><strong>Beacon checked on-chain.</strong> The lamp verifies a drand quicknet round itself when it is deployed, so the target points cannot be picked by whoever deploys it. <a href="https://github.com/pacong12/davylamp/commit/2cc8b5f">2cc8b5f</a></li>
+              <li><strong>Complete role history in the index.</strong> Role holders on Ethereum and Arbitrum are now read from full event history, which brought the scan to 195 keys. <a href="https://github.com/pacong12/davylamp/commit/f823956">f823956</a></li>
+              <li><strong>The lamp contract.</strong> Rungs, front-running-safe claims, bounties paid in the claiming transaction, and a threat level that only rises. No owner and no upgrade path. Target points are derived from the beacon and checked by the contract and by an independent TypeScript derivation in CI. <a href="https://github.com/pacong12/davylamp/commit/fcbc678">fcbc678</a></li>
+              <li><strong>Index universe v0.</strong> 20 targets across Ethereum, Arbitrum One, Base and Robinhood Chain, followed through proxy admins, multisigs, timelocks, governance and addresses relayed from Ethereum. <a href="https://github.com/pacong12/davylamp/commit/b1cd608">b1cd608</a></li>
+              <li><strong>Curve verifiers and benchmarks.</strong> On-chain key checks for the 160, 192, 224 and 256-bit curves, with measured gas costs. <a href="https://github.com/pacong12/davylamp/commit/e466112">e466112</a></li>
+            </ul>
+          </li>
         </ol>
       </section>
     </main>
