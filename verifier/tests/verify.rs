@@ -1,0 +1,91 @@
+use davy_verify::beacon;
+use davy_verify::curves::curves;
+use davy_verify::derive::{derive, seed, MAX_COUNTER};
+use davy_verify::field::{is_square, on_curve, probably_prime, sqrt};
+use davy_verify::{check_curve, derive_all};
+use num_bigint::BigUint;
+
+// drand quicknet round 1, from the public API.
+const ROUND_1_SIG: &str = "b55e7cb2d5c613ee0b2e28d6750aabbb78c39dcc96bd9d38c2c2e12198df95571de8e8e402a0cc48871c7089a2b3af4b";
+const ROUND_1_RANDOMNESS: &str = "1466a6cd24e327188770752f6134001c64d6efcc590ccc26b721611ad96f165a";
+
+#[test]
+fn curve_parameters_are_sound() {
+    for c in curves() {
+        check_curve(&c).unwrap();
+    }
+}
+
+#[test]
+fn sqrt_matches_squares_on_every_curve() {
+    for c in curves() {
+        let mut found = 0;
+        for v in 1u32..200 {
+            let a = BigUint::from(v) % &c.p;
+            if is_square(&a, &c.p) {
+                let r = sqrt(&a, &c.p).expect("root of a square");
+                assert_eq!((&r * &r) % &c.p, a, "{}", c.name);
+                found += 1;
+            } else {
+                assert!(
+                    sqrt(&a, &c.p).is_none(),
+                    "{}: non-square has no root",
+                    c.name
+                );
+            }
+        }
+        assert!(found > 50);
+    }
+}
+
+#[test]
+fn round_1_verifies_and_gives_drand_randomness() {
+    let r = beacon::verify(1, &hex::decode(ROUND_1_SIG).unwrap()).unwrap();
+    assert_eq!(hex::encode(r), ROUND_1_RANDOMNESS);
+}
+
+#[test]
+fn round_1_signature_fails_for_another_round() {
+    assert!(beacon::verify(2, &hex::decode(ROUND_1_SIG).unwrap()).is_err());
+    assert!(beacon::verify(0, &hex::decode(ROUND_1_SIG).unwrap()).is_err());
+}
+
+#[test]
+fn tampered_signature_fails() {
+    let mut sig = hex::decode(ROUND_1_SIG).unwrap();
+    sig[47] ^= 1;
+    assert!(beacon::verify(1, &sig).is_err());
+    assert!(beacon::verify(1, &sig[..47]).is_err());
+}
+
+#[test]
+fn derived_points_are_on_curve_even_and_first() {
+    let beacon: [u8; 32] = hex::decode(ROUND_1_RANDOMNESS).unwrap().try_into().unwrap();
+    for (i, c) in curves().iter().enumerate() {
+        let s = seed(&beacon, 1, i as u8);
+        let d = derive(c, &s).unwrap();
+        assert!(d.counter < MAX_COUNTER);
+        assert!(on_curve(c, &d.x, &d.y));
+        assert!(!d.y.bit(0));
+    }
+}
+
+#[test]
+fn chain_id_and_beacon_change_every_point() {
+    let a: [u8; 32] = hex::decode(ROUND_1_RANDOMNESS).unwrap().try_into().unwrap();
+    let mut b = a;
+    b[0] ^= 1;
+    let base = derive_all(&a, 1).unwrap();
+    for other in [derive_all(&a, 42161).unwrap(), derive_all(&b, 1).unwrap()] {
+        for (p, q) in base.iter().zip(other.iter()) {
+            assert_ne!(p.x, q.x);
+        }
+    }
+}
+
+#[test]
+fn miller_rabin_rejects_composites() {
+    assert!(!probably_prime(&BigUint::from(561u32))); // Carmichael number
+    assert!(!probably_prime(&(BigUint::from(1u8) << 127u32)));
+    assert!(probably_prime(&((BigUint::from(1u8) << 127u32) - 1u8)));
+}

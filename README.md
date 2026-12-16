@@ -13,9 +13,10 @@ The design is described in the whitepaper, [`site/public/whitepaper.html`](site/
 
 | Path | Contents |
 |---|---|
-| `contracts/` | Foundry project for Davy Lamp: curve verifiers and benchmarks so far |
+| `contracts/` | Foundry project: the lamp, drand verification, L2 relay and mirror, integrator guard |
 | `index/` | Davy Index scanner (TypeScript, viem) |
-| `site/` | Cloudflare Worker for the website (placeholder) |
+| `verifier/` | Independent Rust check of the beacon and target points |
+| `site/` | Cloudflare Worker serving the landing page and whitepaper |
 | `scripts/ci.sh` | Runs the CI checks locally |
 
 ## Setup

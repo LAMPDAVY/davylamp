@@ -34,4 +34,15 @@ if [ -x "$SLITHER" ]; then
 else
   echo "slither not installed locally; CI runs it (pip install slither-analyzer==0.11.6)"
 fi
+cd ..
+
+echo "== verifier (rust)"
+export PATH="$HOME/.cargo/bin:$PATH"
+if command -v cargo > /dev/null; then
+  (cd verifier && cargo fmt --check && cargo clippy --release --all-targets --locked -q -- -D warnings \
+    && cargo test --release --locked -q > /dev/null \
+    && cargo run --release --locked -q -- check-test ../contracts/test/lamp/DrandVectors.sol ../contracts/test/lamp/DerivedPoints.sol)
+else
+  echo "cargo not installed locally; CI runs the verifier"
+fi
 echo "== all checks passed"

@@ -1,0 +1,19 @@
+[package]
+name = "davy-verify"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Independent check of the Davy Lamp beacon and target points: a third implementation next to Solidity and TypeScript."
+publish = false
+
+[dependencies]
+blst = "0.3"
+hex = "0.4"
+num-bigint = "0.4"
+num-integer = "0.1"
+num-traits = "0.2"
+sha2 = "0.10"
+tiny-keccak = { version = "2", features = ["keccak"] }
+
+[profile.release]
+debug = false

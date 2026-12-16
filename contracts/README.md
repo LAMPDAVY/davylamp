@@ -22,6 +22,7 @@ not deployed. Still to come: the relay keeper and the OP Stack mirror for Base.
 | `src/lib/DrandQuicknet.sol` | Verifies a drand quicknet round on-chain (EIP-2537) and returns its randomness |
 | `src/verifiers/` | `KoblitzMul` (a = 0 curves in Solidity) and `Secp256k1Ecrecover` |
 | `script/derive-points.ts` | Independent TypeScript derivation of the target points |
+| `../verifier/` | Third derivation, in Rust, with its own BLS library and square roots; checked in CI |
 | `script/drand-vectors.ts` | drand test vectors checked with @noble/curves |
 | `script/gen_bench_vectors.py` | Curve parameter checks and benchmark vectors |
 | `test/lamp/` | Unit, derivation and invariant tests of the lamp |
