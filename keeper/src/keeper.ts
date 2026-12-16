@@ -68,14 +68,13 @@ export async function run(env: KeeperEnv, mode: "auto" | "manual" | "status" = "
   const balance = env.account ? await l1.getBalance({ address: env.account.address }) : undefined;
   const lookback = env.lookbackBlocks ?? BigInt(Math.ceil(policy.pendingSeconds / 12)) + 10n;
 
+  const one = (target: Target): Promise<TargetReport> =>
+    runTarget(env, l1, lamp, target, now, lookback, mode).catch((e: unknown) => ({ target, error: message(e) }));
+  // Status only reads, so one slow chain must not hold up the others. Relays send L1 transactions
+  // from one account and stay sequential so their nonces cannot collide.
   const targets: TargetReport[] = [];
-  for (const target of deployment.targets) {
-    try {
-      targets.push(await runTarget(env, l1, lamp, target, now, lookback, mode));
-    } catch (e) {
-      targets.push({ target, error: message(e) });
-    }
-  }
+  if (mode === "status") targets.push(...(await Promise.all(deployment.targets.map(one))));
+  else for (const target of deployment.targets) targets.push(await one(target));
   return {
     network: deployment.network,
     configured: true,

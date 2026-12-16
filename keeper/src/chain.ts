@@ -12,7 +12,7 @@ import type { Policy, Target } from "./config";
 import { fees, type Fees, type LampState, type MirrorState, type RecentRelay } from "./decide";
 
 export function client(url: string): PublicClient {
-  return createPublicClient({ transport: http(url, { retryCount: 2, timeout: 20_000 }) });
+  return createPublicClient({ transport: http(url, { retryCount: 1, timeout: 8_000 }) });
 }
 
 export async function readLamp(l1: PublicClient, lamp: Address): Promise<LampState> {
