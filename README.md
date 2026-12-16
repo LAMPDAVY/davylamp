@@ -39,6 +39,7 @@ bun run --cwd index scan                 # scan the 20 targets of universe v0
 bun run --cwd index scan usdc-base       # scan one target
 bun run --cwd index scan 0x...           # resolve who controls one address on Ethereum
 bun run --cwd index scan robinhood:0x... # same on arbitrum, base or robinhood
+bun run --cwd index scan assess          # re-grade saved results on both axes, no network
 ```
 
 The resolver follows getters, proxy admin slots, Safe and legacy multisig signers, OpenZeppelin and
@@ -47,6 +48,11 @@ checks every key it reaches for an on-chain signature on all four chains. Role m
 contracts come from `RoleGranted` logs where the RPC serves them; free public Ethereum endpoints do not,
 so set `ETH_RPC_URL` to an archive endpoint and `ETH_RPC_URL_LOG_RANGE` to its block range for complete
 results there.
+
+Every role is graded on two axes (`index/src/assess.ts`). **Exposure**: can keys that have already revealed
+their public key exercise it, counting multisig thresholds? **Signature dependence**: how fast can ECDSA
+signatures alone exercise it: instantly, after a delay under 48 hours, after a longer delay, or not at all
+(token governance, renounced)? Unresolved parts of a tree are graded as the worst case and marked with `?`.
 
 ## Curve verification cost
 

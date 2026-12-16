@@ -3,15 +3,38 @@
 //   bun run scan usdc-ethereum   scan one target
 //   bun run scan 0x...           resolve a single address on Ethereum
 //   bun run scan robinhood:0x... resolve a single address on another chain
-import { mkdir, writeFile } from 'node:fs/promises'
+//   bun run scan assess          re-grade the saved out/*.json without network calls, print a table
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { isAddress } from 'viem'
 import { CHAIN_KEYS, type ChainKey } from './chains'
 import { resolve } from './resolve'
-import { render, scanTarget } from './scan'
+import { axisLine, reassess, render, scanTarget } from './scan'
 import { TARGETS } from './targets'
+
+async function assessSaved() {
+  const files = (await readdir('out')).filter((f) => f.endsWith('.json')).sort()
+  const counts = { critical: 0, exposed: 0, instant: 0, both: 0 }
+  for (const f of files) {
+    const r = reassess(JSON.parse(await readFile(`out/${f}`, 'utf8')))
+    await writeFile(`out/${f}`, JSON.stringify(r, null, 2) + '\n')
+    const c = r.summary.critical
+    console.log(`${r.id}: ${c ? `exposure ${c.exposure}, signature ${c.dependence}` : 'no critical roles'}`)
+    for (const role of r.roles) console.log(`    ${role.role} (${role.power}): ${axisLine(role.assessment)}`)
+    if (c) {
+      counts.critical++
+      if (c.exposure === 'exposed') counts.exposed++
+      if (c.dependence === 'instant') counts.instant++
+      if (c.exposure === 'exposed' && c.dependence === 'instant') counts.both++
+    }
+  }
+  console.log(
+    `\n${counts.critical} targets with critical roles: ${counts.exposed} exposed, ${counts.instant} instant, ${counts.both} both`,
+  )
+}
 
 async function main() {
   const arg = process.argv[2]
+  if (arg === 'assess') return assessSaved()
   const [maybeChain, maybeAddress] = arg?.includes(':') ? arg.split(':') : ['ethereum', arg]
   if (maybeAddress && isAddress(maybeAddress)) {
     if (!CHAIN_KEYS.includes(maybeChain as ChainKey)) {

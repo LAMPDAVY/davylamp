@@ -1,5 +1,6 @@
 import { getAddress, parseAbi, type Address } from 'viem'
 import { client } from './chains'
+import { assessRole, describeDelay, summarize, type RoleAssessment, type TargetSummary } from './assess'
 import { readAddressSlot, resolve, type Node } from './resolve'
 import type { Power, Target } from './targets'
 
@@ -7,6 +8,7 @@ export interface RoleResult {
   role: string
   power: Power
   holder: Node
+  assessment: RoleAssessment
 }
 
 export interface TargetResult {
@@ -18,6 +20,7 @@ export interface TargetResult {
   scannedAt: string
   blockNumber: string
   roles: RoleResult[]
+  summary: TargetSummary
 }
 
 export async function scanTarget(t: Target): Promise<TargetResult> {
@@ -62,7 +65,7 @@ export async function scanTarget(t: Target): Promise<TargetResult> {
       if (ward !== 1n) throw new Error(`${t.id}: documented ward ${src.holder} is not a ward`)
       holder = { ...(await resolve(t.chain, getAddress(src.holder))), note: 'documented ward, verified; other wards not enumerated' }
     }
-    roles.push({ role: role.name, power: role.power, holder })
+    roles.push({ role: role.name, power: role.power, holder, assessment: assessRole(holder) })
   }
   return {
     id: t.id,
@@ -73,12 +76,28 @@ export async function scanTarget(t: Target): Promise<TargetResult> {
     scannedAt: new Date().toISOString(),
     blockNumber: blockNumber.toString(),
     roles,
+    summary: summarize(roles),
   }
+}
+
+/** Recomputes the assessment of a saved result, for results written before it existed or after a rule change. */
+export function reassess(r: Omit<TargetResult, 'summary'> & { roles: Omit<RoleResult, 'assessment'>[] }): TargetResult {
+  const roles = r.roles.map((role) => ({ ...role, assessment: assessRole(role.holder) }))
+  return { ...r, roles, summary: summarize(roles) }
+}
+
+const mark = (grade: string, certain: boolean) => (certain ? grade : `${grade}?`)
+
+/** One line per role: both axes, worst case; a trailing ? means the best case differs. */
+export function axisLine(a: RoleAssessment): string {
+  return `exposure ${mark(a.exposure, a.exposureCertain)}, signature ${mark(a.dependence, a.dependenceCertain)} (${describeDelay(a.delaySeconds)})`
 }
 
 /** Human-readable tree, one line per node. */
 export function render(r: TargetResult): string {
   const lines = [`${r.name} (${r.chain}) ${r.address}  block ${r.blockNumber}`]
+  const c = r.summary.critical
+  if (c) lines.push(`  critical powers: exposure ${c.exposure}, signature ${c.dependence}`)
   const walk = (n: Node, indent: string) => {
     let detail = `${n.via ? `${n.via}: ` : ''}${n.kind}`
     if (n.chain !== r.chain) detail += ` @${n.chain}`
@@ -98,7 +117,7 @@ export function render(r: TargetResult): string {
     for (const child of n.children) walk(child, indent + '    ')
   }
   for (const role of r.roles) {
-    lines.push(`  ${role.role} (${role.power}):`)
+    lines.push(`  ${role.role} (${role.power}): ${axisLine(role.assessment)}`)
     walk(role.holder, '    ')
   }
   return lines.join('\n')
