@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "deployer": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c2",
+  "deployer": "0xFd29ec77766ceBc7B210E54415494c55898C60cD",
   "createx": "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed",
   "l1ChainId": 11155111,
   "l1Explorer": "https://sepolia.etherscan.io",
@@ -11,8 +11,8 @@
     "randomness": "0x83bc90a0373e16effe65747fe866d4a6da3c1ff126deffd824ba37e3e6ee098e"
   },
   "lamp": {
-    "salt": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c2006c616d702e763100000000",
-    "address": "0xeE52EDF5D1b167812D31B092445691da26596fC2"
+    "salt": "0xFd29ec77766ceBc7B210E54415494c55898C60cD006c616d702e763100000000",
+    "address": "0xc27aa7a0b2a53e72c5343Dc175ddb0027B29925a"
   },
   "rungs": [
     {
@@ -83,10 +83,10 @@
       "inbox": "0xaAe29B0366299461418F5324a79Afc425BE5ae21",
       "rpcEnv": "ARBITRUM_SEPOLIA_RPC_URL",
       "explorer": "https://sepolia.arbiscan.io",
-      "relaySalt": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c20072656c6179343231363134",
-      "relay": "0xE0334374f0eeE9c4d4AD837aA4CC66c78faA4055",
-      "mirrorSalt": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c2006d6972726f722e76310000",
-      "mirror": "0xdF10624175D793aeE8a78b14635b9703805174E3"
+      "relaySalt": "0xFd29ec77766ceBc7B210E54415494c55898C60cD0072656c6179343231363134",
+      "relay": "0xA6D0d4B078925FDD6B1ad3664AcA8aD82216c151",
+      "mirrorSalt": "0xFd29ec77766ceBc7B210E54415494c55898C60cD006d6972726f722e76310000",
+      "mirror": "0xD80760d0D52D41F6D7e552000b30321c78Cd4816"
     },
     {
       "name": "Robinhood Chain testnet",
@@ -94,10 +94,10 @@
       "inbox": "0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4",
       "rpcEnv": "ROBINHOOD_TESTNET_RPC_URL",
       "explorer": "https://explorer.testnet.chain.robinhood.com",
-      "relaySalt": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c20072656c6179343636333000",
-      "relay": "0x39aC4266BEC6Cc75D1cE866A4Ff4EA8e2992BD85",
-      "mirrorSalt": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c2006d6972726f722e76310000",
-      "mirror": "0xdF10624175D793aeE8a78b14635b9703805174E3"
+      "relaySalt": "0xFd29ec77766ceBc7B210E54415494c55898C60cD0072656c6179343636333000",
+      "relay": "0x38979eb08D79fA545D88fE077A38Fe0F676a83e2",
+      "mirrorSalt": "0xFd29ec77766ceBc7B210E54415494c55898C60cD006d6972726f722e76310000",
+      "mirror": "0xD80760d0D52D41F6D7e552000b30321c78Cd4816"
     }
   ]
 }

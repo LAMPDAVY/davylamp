@@ -2,14 +2,14 @@
   "network": "testnet",
   "l1ChainId": 11155111,
   "l1Explorer": "https://sepolia.etherscan.io",
-  "lamp": "0xeE52EDF5D1b167812D31B092445691da26596fC2",
+  "lamp": "0xc27aa7a0b2a53e72c5343Dc175ddb0027B29925a",
   "targets": [
     {
       "name": "Arbitrum Sepolia",
       "chainId": 421614,
       "inbox": "0xaAe29B0366299461418F5324a79Afc425BE5ae21",
-      "relay": "0xE0334374f0eeE9c4d4AD837aA4CC66c78faA4055",
-      "mirror": "0xdF10624175D793aeE8a78b14635b9703805174E3",
+      "relay": "0xA6D0d4B078925FDD6B1ad3664AcA8aD82216c151",
+      "mirror": "0xD80760d0D52D41F6D7e552000b30321c78Cd4816",
       "rpcEnv": "ARBITRUM_SEPOLIA_RPC_URL",
       "explorer": "https://sepolia.arbiscan.io"
     },
@@ -17,8 +17,8 @@
       "name": "Robinhood Chain testnet",
       "chainId": 46630,
       "inbox": "0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4",
-      "relay": "0x39aC4266BEC6Cc75D1cE866A4Ff4EA8e2992BD85",
-      "mirror": "0xdF10624175D793aeE8a78b14635b9703805174E3",
+      "relay": "0x38979eb08D79fA545D88fE077A38Fe0F676a83e2",
+      "mirror": "0xD80760d0D52D41F6D7e552000b30321c78Cd4816",
       "rpcEnv": "ROBINHOOD_TESTNET_RPC_URL",
       "explorer": "https://explorer.testnet.chain.robinhood.com"
     }
