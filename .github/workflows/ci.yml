@@ -22,7 +22,9 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - name: Typecheck
-        run: bun run --cwd index typecheck
+        run: |
+          bun run --cwd index typecheck
+          bun run --cwd contracts typecheck
       - name: Unit tests
         run: bun run --cwd index test
       - name: Worker dry run
@@ -35,6 +37,10 @@ jobs:
         with:
           submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
       - name: Format check
         working-directory: contracts
         run: forge fmt --check
@@ -51,3 +57,9 @@ jobs:
         run: |
           python3 -I script/gen_bench_vectors.py
           git diff --exit-code test/bench/Vectors.sol
+      - name: Derived points are up to date (TypeScript derivation)
+        working-directory: contracts
+        run: |
+          bun script/derive-points.ts --test
+          forge fmt test/lamp/DerivedPoints.sol
+          git diff --exit-code test/lamp/DerivedPoints.sol

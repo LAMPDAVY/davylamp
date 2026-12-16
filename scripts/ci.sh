@@ -7,6 +7,7 @@ export PATH="$HOME/.bun/bin:$HOME/.foundry/bin:$PATH"
 echo "== typescript"
 bun install --frozen-lockfile
 bun run --cwd index typecheck
+bun run --cwd contracts typecheck
 bun run --cwd index test
 (cd site && bunx wrangler deploy --dry-run > /dev/null)
 
@@ -18,4 +19,7 @@ forge build --sizes > /dev/null
 FOUNDRY_PROFILE=ci forge test
 python3 -I script/gen_bench_vectors.py > /dev/null
 git diff --exit-code test/bench/Vectors.sol
+bun script/derive-points.ts --test > /dev/null
+forge fmt test/lamp/DerivedPoints.sol
+git diff --exit-code test/lamp/DerivedPoints.sol
 echo "== all checks passed"

@@ -5,6 +5,14 @@
     "": {
       "name": "davy",
     },
+    "contracts": {
+      "name": "@davy/contracts",
+      "devDependencies": {
+        "@types/bun": "latest",
+        "typescript": "^5.9.0",
+        "viem": "^2.38.0",
+      },
+    },
     "index": {
       "name": "@davy/index",
       "dependencies": {
@@ -44,6 +52,8 @@
     "@cloudflare/workers-utils": ["@cloudflare/workers-utils@0.64.0", "", { "dependencies": { "@cspotcode/source-map-support": "0.8.1", "chalk": "5.3.0", "dotenv": "16.3.1", "undici": "8.13.1" }, "peerDependencies": { "vitest": "^4.1.0 || ^5.0.0" }, "optionalPeers": ["vitest"] }, "sha512-zTdNDrMpMIjDNU1dAT82/oiPbzdZEQLCQ4cW2FahzfPu0TeyjDRvbfk633MCqcu4W+LOAMYixLQv6fzbEzQJAg=="],
 
     "@cspotcode/source-map-support": ["@cspotcode/source-map-support@0.8.1", "", { "dependencies": { "@jridgewell/trace-mapping": "0.3.9" } }, "sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw=="],
+
+    "@davy/contracts": ["@davy/contracts@workspace:contracts"],
 
     "@davy/index": ["@davy/index@workspace:index"],
 
