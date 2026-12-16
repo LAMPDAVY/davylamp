@@ -3,26 +3,26 @@
 pragma solidity ^0.8.30;
 
 library DerivedPoints {
-    bytes32 internal constant BEACON = 0x9cfd8a8048c43e83da29419f124f8eb803068bb594aaf30c8d9e1745d3db32a2;
+    bytes32 internal constant BEACON = 0xfe290beca10872ef2fb164d2aa4442de4566183ec51c56ff3cd603d930e54fdd;
     uint256 internal constant CHAIN_ID = 31337;
 
     // rung 0: Secp160k1
-    uint256 internal constant SECP160K1_COUNTER = 1;
-    uint256 internal constant SECP160K1_QX = 0x0000000000000000000000000c3784d6cb32e4b839d121cd7eb9476ee265c21c;
-    uint256 internal constant SECP160K1_QY = 0x0000000000000000000000007c77f1b6cdaf05267d3990c70d1327cd17b9a2f8;
+    uint256 internal constant SECP160K1_COUNTER = 0;
+    uint256 internal constant SECP160K1_QX = 0x000000000000000000000000d41c890753fd969fd1d047d6de878ac1022c8683;
+    uint256 internal constant SECP160K1_QY = 0x000000000000000000000000a4d6b306d94568921bd4557b076f6af017c98b62;
 
     // rung 1: Secp192k1
-    uint256 internal constant SECP192K1_COUNTER = 0;
-    uint256 internal constant SECP192K1_QX = 0x0000000000000000db5933bd90394df3fc2aefd0d28ac92abda99b1b12bf33fe;
-    uint256 internal constant SECP192K1_QY = 0x0000000000000000db270f27568bba1449c712f405b96f07cd43b5941ec0057e;
+    uint256 internal constant SECP192K1_COUNTER = 1;
+    uint256 internal constant SECP192K1_QX = 0x0000000000000000e42a6ea7fe5d9127b5342575766798ca4ac976be1b711c50;
+    uint256 internal constant SECP192K1_QY = 0x0000000000000000ae7000711e9da876897ba3a2be018ca6ff7853232cb8212e;
 
     // rung 2: Secp224k1
-    uint256 internal constant SECP224K1_COUNTER = 1;
-    uint256 internal constant SECP224K1_QX = 0x00000000011b1857fe3362f244569706eeb4b216745b5e416f1266bdda158d99;
-    uint256 internal constant SECP224K1_QY = 0x00000000c7717ebc6148baf8f824fed17ce99d73cff80f178e8bb9ff178a6a08;
+    uint256 internal constant SECP224K1_COUNTER = 2;
+    uint256 internal constant SECP224K1_QX = 0x000000002b646cb769e46340ae8238c688aa17a0762a27791ecf8843a46282b6;
+    uint256 internal constant SECP224K1_QY = 0x000000008fcaa74cc58af8f15b4602cd5d8e04283d380dd8f5d090b65d90b6ec;
 
     // rung 3: Secp256k1
     uint256 internal constant SECP256K1_COUNTER = 0;
-    uint256 internal constant SECP256K1_QX = 0xa7eda0f08f0ba15abe77d5cd3b32d1e2583187ebcd2b0e948caed00d822209ad;
-    uint256 internal constant SECP256K1_QY = 0xe2ddf650538575449da085e4fded6abbfa5ba9ee5724c4960c61dcab02bdb2f0;
+    uint256 internal constant SECP256K1_QX = 0x48f40b0e0fbe2bfcfb5c4226d639663a54e91bde95303ecd5bc69b7b8bf9f188;
+    uint256 internal constant SECP256K1_QY = 0xb030f391b9551263b3869f901eb61170131f1d0fc67c4ac28b255a9ef2b5afc4;
 }

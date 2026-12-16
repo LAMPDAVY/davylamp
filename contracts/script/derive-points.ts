@@ -128,8 +128,9 @@ const hex = (v: bigint) => `0x${v.toString(16).padStart(64, '0')}`
 function main() {
   const args = process.argv.slice(2)
   if (args[0] === '--test') {
-    // Fixed inputs for the test suite: Foundry's default chain id and a labelled test beacon.
-    const beacon = keccak256(toBytes('davy test beacon'))
+    // Fixed inputs for the test suite: Foundry's default chain id and the randomness of drand quicknet
+    // round 1000 (checked in script/drand-vectors.ts and on-chain in DrandQuicknet.t.sol).
+    const beacon: Hex = '0xfe290beca10872ef2fb164d2aa4442de4566183ec51c56ff3cd603d930e54fdd'
     const chainId = 31337n
     const lines = [
       '// SPDX-License-Identifier: MIT',

@@ -57,9 +57,12 @@ jobs:
         run: |
           python3 -I script/gen_bench_vectors.py
           git diff --exit-code test/bench/Vectors.sol
-      - name: Derived points are up to date (TypeScript derivation)
+      - name: Drand vectors and derived points are up to date (noble and TypeScript derivation)
         working-directory: contracts
         run: |
+          bun script/drand-vectors.ts
+          forge fmt test/lamp/DrandVectors.sol
+          git diff --exit-code test/lamp/DrandVectors.sol
           bun script/derive-points.ts --test
           forge fmt test/lamp/DerivedPoints.sol
           git diff --exit-code test/lamp/DerivedPoints.sol

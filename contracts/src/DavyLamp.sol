@@ -2,6 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {IDavyLamp} from "./interfaces/IDavyLamp.sol";
+import {DrandQuicknet} from "./lib/DrandQuicknet.sol";
 import {PointDerivation} from "./lib/PointDerivation.sol";
 import {KoblitzMul} from "./verifiers/KoblitzMul.sol";
 import {Secp256k1Ecrecover} from "./verifiers/Secp256k1Ecrecover.sol";
@@ -58,7 +59,7 @@ contract DavyLamp is IDavyLamp {
     uint256 internal constant SECP256K1_GX = 0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798;
     uint256 internal constant SECP256K1_GY = 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8;
 
-    /// @notice Public randomness the target points derive from, and the drand round it came from.
+    /// @notice drand quicknet randomness the target points derive from, and the round it came from.
     bytes32 public immutable BEACON;
     uint64 public immutable BEACON_ROUND;
 
@@ -89,10 +90,13 @@ contract DavyLamp is IDavyLamp {
     error NothingOwed();
     error TransferFailed();
 
-    constructor(bytes32 beacon, uint64 beaconRound, RungConfig[] memory configs) {
+    /// @param beaconRound drand quicknet round announced before deployment.
+    /// @param beaconSignature That round's signature, uncompressed (EIP-2537 G1 encoding, 128 bytes). The
+    ///        constructor verifies it against quicknet's public key, so the deployer cannot choose the beacon.
+    constructor(uint64 beaconRound, bytes memory beaconSignature, RungConfig[] memory configs) {
         if (configs.length == 0) revert NoRungs();
         if (configs.length > MAX_RUNGS) revert TooManyRungs();
-        BEACON = beacon;
+        BEACON = DrandQuicknet.verify(beaconRound, beaconSignature);
         BEACON_ROUND = beaconRound;
         for (uint256 i = 0; i < configs.length; ++i) {
             // casting to 'uint8' is safe because configs.length <= MAX_RUNGS (16)

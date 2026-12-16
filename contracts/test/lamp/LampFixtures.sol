@@ -5,11 +5,12 @@ import {DavyLamp} from "../../src/DavyLamp.sol";
 import {IDavyLamp} from "../../src/interfaces/IDavyLamp.sol";
 import {Vectors as V} from "../bench/Vectors.sol";
 import {DerivedPoints as D} from "./DerivedPoints.sol";
+import {DrandVectors} from "./DrandVectors.sol";
 
 /// @dev Test-only lamp that accepts any on-curve point, so rungs can use points whose keys are known.
 ///      Everything else, including the claim flow, is the production contract.
 contract KnownKeyLamp is DavyLamp {
-    constructor(RungConfig[] memory configs) DavyLamp(bytes32(0), 0, configs) {}
+    constructor(RungConfig[] memory configs) DavyLamp(DrandVectors.ROUND_1, DrandVectors.SIG_1, configs) {}
 
     function _checkDerivation(uint8, RungConfig memory) internal pure override {}
 }

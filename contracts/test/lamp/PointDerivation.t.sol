@@ -3,9 +3,11 @@ pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {DavyLamp} from "../../src/DavyLamp.sol";
+import {DrandQuicknet} from "../../src/lib/DrandQuicknet.sol";
 import {PointDerivation} from "../../src/lib/PointDerivation.sol";
 import {LampFixtures} from "./LampFixtures.sol";
 import {DerivedPoints as D} from "./DerivedPoints.sol";
+import {DrandVectors as DV} from "./DrandVectors.sol";
 
 contract DerivationHarness {
     function check(bytes32 s, uint256 p, uint256 b, uint256 counter, uint256 x, uint256 y) external view {
@@ -24,32 +26,39 @@ contract PointDerivationTest is Test, LampFixtures {
     }
 
     function test_productionLampAcceptsDerivedPoints() public {
-        DavyLamp lamp = new DavyLamp(D.BEACON, 1, derivedArmed());
+        DavyLamp lamp = new DavyLamp(DV.ROUND_1, DV.SIG_1, derivedArmed());
         assertEq(lamp.rungCount(), 4);
         assertEq(lamp.BEACON(), D.BEACON);
-        assertEq(lamp.BEACON_ROUND(), 1);
+        assertEq(lamp.BEACON_ROUND(), DV.ROUND_1);
+        assertEq(D.BEACON, DV.RANDOMNESS_1, "test points derive from round 1000");
     }
 
     function test_gas_deployment() public {
         uint256 g = gasleft();
-        new DavyLamp(D.BEACON, 1, derivedArmed());
+        new DavyLamp(DV.ROUND_1, DV.SIG_1, derivedArmed());
         emit log_named_uint("deployment gas", g - gasleft());
+    }
+
+    function test_revert_unverifiedBeacon() public {
+        vm.expectRevert(DrandQuicknet.InvalidSignature.selector);
+        new DavyLamp(DV.ROUND_1, DV.SIG_2, derivedArmed());
     }
 
     function test_revert_otherBeacon() public {
         vm.expectRevert(PointDerivation.XNotDerived.selector);
-        new DavyLamp(keccak256("another beacon"), 1, derivedArmed());
+        // A valid drand round, but not the one the points were derived from.
+        new DavyLamp(DV.ROUND_2, DV.SIG_2, derivedArmed());
     }
 
     function test_revert_otherChain() public {
         vm.chainId(1);
         vm.expectRevert(PointDerivation.XNotDerived.selector);
-        new DavyLamp(D.BEACON, 1, derivedArmed());
+        new DavyLamp(DV.ROUND_1, DV.SIG_1, derivedArmed());
     }
 
     function test_revert_knownKeyPointRejected() public {
         vm.expectRevert(PointDerivation.XNotDerived.selector);
-        new DavyLamp(D.BEACON, 1, knownArmed());
+        new DavyLamp(DV.ROUND_1, DV.SIG_1, knownArmed());
     }
 
     function test_revert_rungsSwapped() public {
@@ -59,14 +68,14 @@ contract PointDerivationTest is Test, LampFixtures {
         cs[1].curve = cs[0].curve;
         cs[1].bits = cs[0].bits;
         vm.expectRevert(PointDerivation.XNotDerived.selector);
-        new DavyLamp(D.BEACON, 1, cs);
+        new DavyLamp(DV.ROUND_1, DV.SIG_1, cs);
     }
 
     function test_revert_oddRoot() public {
         DavyLamp.RungConfig[] memory cs = derivedArmed();
         cs[3].qy = cs[3].curve.p - cs[3].qy;
         vm.expectRevert(PointDerivation.OddY.selector);
-        new DavyLamp(D.BEACON, 1, cs);
+        new DavyLamp(DV.ROUND_1, DV.SIG_1, cs);
     }
 
     function test_revert_counterTooLarge() public {
