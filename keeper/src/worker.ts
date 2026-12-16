@@ -52,6 +52,7 @@ export async function scheduled(controller: ScheduledController, env: Env): Prom
 async function onCommand(update: Update, env: Env): Promise<void> {
   const token = env.TELEGRAM_BOT_TOKEN;
   const cmd = parseCommand(update, env.TELEGRAM_BOT_NAME);
+  console.log("telegram update", { command: cmd?.name ?? null, hasText: !!update.message?.text, hasToken: !!token });
   if (!token || !cmd) return;
   if (cmd.name === "help") return send(token, cmd.chatId, helpText);
   if (cmd.name === "relay" && !isAdmin(cmd, parseIds(env.TELEGRAM_ADMIN_IDS))) {
@@ -62,6 +63,7 @@ async function onCommand(update: Update, env: Env): Promise<void> {
     if (cmd.name === "relay") await send(token, cmd.chatId, "Relaying; this takes a minute.");
     const report = await run(k, cmd.name === "relay" ? "manual" : "status");
     await send(token, cmd.chatId, statusText(report));
+    console.log("telegram reply sent", { command: cmd.name });
   } catch (e) {
     console.error("command failed", e instanceof Error ? e.message : e);
     await send(token, cmd.chatId, "The keeper could not read the chain just now. Try again in a few minutes.");
