@@ -52,6 +52,7 @@ library DrandQuicknet {
     error BadRound();
     error BadSignatureLength();
     error BadEncoding();
+    error ExpandTooLong();
     error InvalidSignature();
     error PrecompileFailed(address precompile);
 
@@ -92,7 +93,10 @@ library DrandQuicknet {
         bool yLarger = yHi > HALF_P_HI || (yHi == HALF_P_HI && yLo > HALF_P_LO);
         // x < p < 2^381, so the top three bits of its 48 bytes are free for the flags.
         uint256 flags = yLarger ? 0xa0 : 0x80;
+        // xHi < 2^128 (checked above) and flags < 2^8, so neither cast truncates.
+        // forge-lint: disable-next-line(unsafe-typecast)
         out = abi.encodePacked(uint128(xHi), xLo);
+        // forge-lint: disable-next-line(unsafe-typecast)
         out[0] = bytes1(uint8(out[0]) | uint8(flags));
     }
 
@@ -109,7 +113,11 @@ library DrandQuicknet {
     /// @notice RFC 9380 expand_message_xmd with SHA-256, for `lenInBytes` up to 255 * 32.
     function expandMessageXmd(bytes memory message, uint256 lenInBytes) internal pure returns (bytes memory out) {
         uint256 ell = (lenInBytes + 31) / 32;
+        if (ell > 255) revert ExpandTooLong();
+        // DST is 43 bytes and lenInBytes is at most 255 * 32, so these casts do not truncate.
+        // forge-lint: disable-next-line(unsafe-typecast)
         bytes memory dstPrime = bytes.concat(DST, bytes1(uint8(DST.length)));
+        // forge-lint: disable-next-line(unsafe-typecast)
         bytes32 b0 = sha256(bytes.concat(new bytes(64), message, bytes2(uint16(lenInBytes)), bytes1(0), dstPrime));
         bytes32 bi = sha256(bytes.concat(b0, bytes1(0x01), dstPrime));
         out = new bytes(ell * 32);
@@ -117,6 +125,8 @@ library DrandQuicknet {
             mstore(add(out, 0x20), bi)
         }
         for (uint256 i = 2; i <= ell; ++i) {
+            // i <= ell <= 255.
+            // forge-lint: disable-next-line(unsafe-typecast)
             bi = sha256(bytes.concat(b0 ^ bi, bytes1(uint8(i)), dstPrime));
             assembly ("memory-safe") {
                 mstore(add(out, mul(i, 0x20)), bi)

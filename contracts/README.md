@@ -1,16 +1,20 @@
 # Davy Lamp contracts
 
-Foundry project for the Davy Lamp canary, its curve verifiers and, later, the L2 mirrors.
+Foundry project for the Davy Lamp canary, its curve verifiers, and its mirrors on L2.
 
-Status: `DavyLamp` written and tested, with the drand beacon verified on-chain. Not audited, not deployed.
-Still to come: the L1 relay and L2 mirrors, and the integrator guard.
+Status: `DavyLamp` written and tested, with the drand beacon verified on-chain; relay and mirror for
+Arbitrum One and Robinhood Chain written and tested. Not audited, not deployed. Still to come: the
+integrator guard and the OP Stack mirror for Base.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `src/DavyLamp.sol` | Rungs, sender-bound commit-reveal, bounties, `threatLevel` and `warningLevel` |
-| `src/interfaces/IDavyLamp.sol` | Read interface and events for integrators |
+| `src/interfaces/IDavyLampSignal.sol` | The three values integrators read, on Ethereum and on every mirror |
+| `src/interfaces/IDavyLamp.sol` | The lamp's full interface and events |
+| `src/relay/DavyLampArbitrumRelay.sol` | Ethereum side: sends the lamp's levels to one L2 by retryable ticket |
+| `src/mirrors/DavyLampMirror.sol` | L2 side: accepts updates only from the relay's alias |
 | `src/lib/PointDerivation.sol` | Checks that each target point is derived from the public beacon |
 | `src/lib/DrandQuicknet.sol` | Verifies a drand quicknet round on-chain (EIP-2537) and returns its randomness |
 | `src/verifiers/` | `KoblitzMul` (a = 0 curves in Solidity) and `Secp256k1Ecrecover` |
@@ -18,10 +22,32 @@ Still to come: the L1 relay and L2 mirrors, and the integrator guard.
 | `script/drand-vectors.ts` | drand test vectors checked with @noble/curves |
 | `script/gen_bench_vectors.py` | Curve parameter checks and benchmark vectors |
 | `test/lamp/` | Unit, derivation and invariant tests of the lamp |
+| `test/relay/` | Relay and mirror tests, plus an optional fork test against the real Inboxes |
 | `test/bench/` | Gas benchmarks of the verifiers |
 
-Planned: `src/mirrors/` (Arbitrum-family and OP Stack), `src/guard/` (integrator guard), deployment scripts
-through CreateX.
+Planned: an OP Stack mirror for Base, `src/guard/` (integrator guard), deployment scripts through CreateX.
+
+## How the levels reach an L2
+
+Anyone can call `relay` on Ethereum and pay the L2 fees. The relay reads the lamp itself, so the caller
+picks only fees, never content, and sends `update(threat, warning, lastChange, observedAt)` through the
+chain's own Inbox as a retryable ticket. On L2 the call arrives from the relay's address plus
+`0x1111000000000000000000000000000000001111`, and the mirror accepts no other sender. There is no owner
+and no off-chain signer: the mirror is exactly as trustworthy as the rollup's own messaging.
+
+Tickets can arrive late, out of order or not at all until someone redeems them. Every field only moves
+forward, so an old ticket can never lower a level. A mirror that nobody relays to keeps its last levels;
+`isFresh(maxAge)` lets an integrator require that the levels were read on Ethereum recently.
+
+| Chain | Ethereum Inbox |
+|---|---|
+| Arbitrum One | `0x4Dbd4fc535Ac27206064B68FfCf827b0A60BAB3f` |
+| Robinhood Chain | `0x1A07cc4BD17E0118BdB54D70990D2158AbAD7a2D` |
+
+Both were checked on-chain: Inbox, Bridge and Rollup point at each other, the Inbox is allowed by the
+Bridge and not paused. Deployment order for each chain: predict the mirror's L2 address (deployer nonce
+or CREATE2), deploy the relay on Ethereum at a CREATE2 address computed with that mirror address, then
+deploy the mirror on L2 with the relay's address.
 
 ## Where the beacon comes from
 
@@ -55,6 +81,8 @@ Measured by the tests (`forge test --mt test_gas -vv`):
 | Reveal, 192-bit rung | about 329,000 |
 | Reveal, 224-bit rung | about 375,000 |
 | Reveal, 256-bit rung (`ecrecover`) | about 46,000 |
+| `relay` on Ethereum, real Inbox (fork) | about 93,000 |
+| Mirror `update` on L2 | about 36,000 |
 
 ## Commands
 
@@ -65,6 +93,7 @@ FOUNDRY_PROFILE=ci forge test        # heavier fuzz and invariant runs
 bun script/derive-points.ts --test   # regenerate test/lamp/DerivedPoints.sol
 bun script/derive-points.ts <beacon> <chain-id>   # points for a deployment, as JSON
 bun script/drand-vectors.ts          # regenerate test/lamp/DrandVectors.sol (offline)
+ETH_RPC_URL=... forge test --match-contract ForkTest   # relay against the real Inboxes
 ```
 
 RPC URLs come from environment variables named in `foundry.toml` (see `../.env.example`).

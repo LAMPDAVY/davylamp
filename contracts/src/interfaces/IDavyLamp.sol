@@ -1,24 +1,15 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {IDavyLampSignal} from "./IDavyLampSignal.sol";
+
 /// @title IDavyLamp
-/// @notice Read interface of the Davy Lamp, a tiered quantum canary.
-/// @dev Integrators should gate automatic responses on `threatLevel() >= 1`. `warningLevel` is informational:
-///      its rungs are reachable classically at high cost, so it must never trigger an automatic lockdown.
-interface IDavyLamp {
+/// @notice Read interface of the Davy Lamp on Ethereum: the signal plus the rungs behind it.
+interface IDavyLamp is IDavyLampSignal {
     enum Tier {
         Warning,
         Armed
     }
-
-    /// @notice Highest level among tripped armed rungs: 0 (none) to 4 (secp256k1 broken). Never decreases.
-    function threatLevel() external view returns (uint8);
-
-    /// @notice Highest level among tripped warning rungs. Never decreases. Informational only.
-    function warningLevel() external view returns (uint8);
-
-    /// @notice Timestamp of the last change to either level, or of deployment if none.
-    function lastChange() external view returns (uint64);
 
     function rungCount() external view returns (uint256);
 
