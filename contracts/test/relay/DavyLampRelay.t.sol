@@ -102,6 +102,11 @@ contract DavyLampRelayTest is Test, LampFixtures {
         relay.relay{value: 0.01 ether}(0.001 ether, 100_000, 100 gwei);
     }
 
+    function test_mirror_constructorRejectsZero() public {
+        vm.expectRevert(DavyLampMirror.ZeroAddress.selector);
+        new DavyLampMirror(address(0));
+    }
+
     function test_relay_constructorRejectsZero() public {
         vm.expectRevert(DavyLampArbitrumRelay.ZeroAddress.selector);
         new DavyLampArbitrumRelay(IDavyLampSignal(address(0)), IArbitrumInbox(address(inbox)), address(mirror));

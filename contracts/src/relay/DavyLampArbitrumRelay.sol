@@ -48,6 +48,8 @@ contract DavyLampArbitrumRelay {
         ticketId = INBOX.createRetryableTicket{value: msg.value}(
             MIRROR, 0, maxSubmissionCost, msg.sender, msg.sender, gasLimit, maxFeePerGas, data
         );
+        // The ticket id exists only after the call; the Inbox is the rollup's own contract.
+        // slither-disable-next-line reentrancy-events
         emit Relayed(ticketId, LAMP.threatLevel(), LAMP.warningLevel(), LAMP.lastChange());
     }
 }

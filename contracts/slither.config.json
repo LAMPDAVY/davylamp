@@ -1,0 +1,5 @@
+{
+  "filter_paths": "lib/|test/|node_modules/",
+  "detectors_to_exclude": "naming-convention,low-level-calls",
+  "fail_on": "pedantic"
+}

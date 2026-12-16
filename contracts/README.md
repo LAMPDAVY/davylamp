@@ -109,6 +109,23 @@ Measured by the tests (`forge test --mt test_gas -vv`):
 | `relay` on Ethereum, real Inbox (fork) | about 93,000 |
 | Mirror `update` on L2 | about 36,000 |
 
+## Static analysis
+
+CI fails on any `forge lint` warning in `src/` and on any Slither finding (`slither.config.json`, Slither
+0.11.6). Two detectors are off for the whole project: `naming-convention` (immutables use UPPER_CASE) and
+`low-level-calls` (ETH is sent with `call` on purpose). Every other accepted finding is marked in the source
+next to the line, with its reason:
+
+| Finding | Where | Why it is accepted |
+|---|---|---|
+| `reentrancy-benign` | `DavyLamp.reveal` | Writing `owed` after a failed transfer is the pull fallback itself; the rung is already tripped |
+| `reentrancy-events` | `DavyLampArbitrumRelay.relay` | The ticket id exists only after the Inbox call; the Inbox is the rollup's own contract |
+| `timestamp` | `DavyLampMirror.isFresh` | Freshness is measured in days; seconds of drift do not matter |
+| `dead-code` | `DavyGuard._threatBelow` | Internal API offered to integrators |
+
+Aderyn was planned as a second analyzer but was retired by Cyfrin in November 2026 (repository archived,
+binaries withdrawn), so it is not used.
+
 ## Commands
 
 ```sh
@@ -119,6 +136,8 @@ bun script/derive-points.ts --test   # regenerate test/lamp/DerivedPoints.sol
 bun script/derive-points.ts <beacon> <chain-id>   # points for a deployment, as JSON
 bun script/drand-vectors.ts          # regenerate test/lamp/DrandVectors.sol (offline)
 ETH_RPC_URL=... forge test --match-contract ForkTest   # relay against the real Inboxes
+forge lint src -D warnings
+slither .                            # pip install slither-analyzer==0.11.6
 ```
 
 RPC URLs come from environment variables named in `foundry.toml` (see `../.env.example`).

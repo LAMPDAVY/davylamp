@@ -52,6 +52,7 @@ abstract contract DavyGuard {
 
     /// @notice Non-reverting form, for code that degrades instead of stopping. A stale signal counts as a
     ///         threat.
+    // slither-disable-next-line dead-code
     function _threatBelow(uint8 limit) internal view returns (bool) {
         if (DAVY_MAX_AGE != 0 && !IDavyLampMirror(address(DAVY_SIGNAL)).isFresh(DAVY_MAX_AGE)) return false;
         return DAVY_SIGNAL.threatLevel() < limit;

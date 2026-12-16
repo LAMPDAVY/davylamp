@@ -16,6 +16,7 @@ git submodule update --init --recursive
 cd contracts
 forge fmt --check
 forge build --sizes > /dev/null
+forge lint src -D warnings > /dev/null
 FOUNDRY_PROFILE=ci forge test
 python3 -I script/gen_bench_vectors.py > /dev/null
 git diff --exit-code test/bench/Vectors.sol
@@ -25,4 +26,12 @@ forge fmt test/lamp/DrandVectors.sol
 git diff --exit-code test/lamp/DrandVectors.sol
 forge fmt test/lamp/DerivedPoints.sol
 git diff --exit-code test/lamp/DerivedPoints.sol
+
+echo "== slither"
+SLITHER="$(command -v slither || echo "$HOME/.venvs/slither/bin/slither")"
+if [ -x "$SLITHER" ]; then
+  "$SLITHER" . > /dev/null 2>&1 || { "$SLITHER" . ; exit 1; }
+else
+  echo "slither not installed locally; CI runs it (pip install slither-analyzer==0.11.6)"
+fi
 echo "== all checks passed"

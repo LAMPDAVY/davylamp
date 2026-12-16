@@ -40,8 +40,8 @@ contract GuardedVault is DavyGuard {
 
     function withdraw(address to, uint256 amount) external whenThreatBelow(LIMIT) {
         balanceOf[msg.sender] -= amount;
-        _send(to, amount);
         emit Withdrawn(msg.sender, to, amount);
+        _send(to, amount);
     }
 
     /// @notice Callable by anyone who knows the secret; the funds go only to the committed destination.
@@ -53,8 +53,8 @@ contract GuardedVault is DavyGuard {
         balanceOf[user] = 0;
         // A revealed secret is spent: clear it so it cannot be replayed after a new deposit.
         recoveryOf[user] = bytes32(0);
-        _send(destination, amount);
         emit Recovered(user, destination, amount);
+        _send(destination, amount);
     }
 
     function _send(address to, uint256 amount) private {

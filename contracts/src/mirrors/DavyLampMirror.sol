@@ -32,8 +32,10 @@ contract DavyLampMirror is IDavyLampMirror {
     event Updated(uint8 threatLevel, uint8 warningLevel, uint64 lastChange, uint64 observedAt);
 
     error NotRelay();
+    error ZeroAddress();
 
     constructor(address l1Relay) {
+        if (l1Relay == address(0)) revert ZeroAddress();
         L1_RELAY = l1Relay;
         unchecked {
             L1_RELAY_ALIAS = address(uint160(l1Relay) + ALIAS_OFFSET);
@@ -54,7 +56,9 @@ contract DavyLampMirror is IDavyLampMirror {
     /// @notice Whether the levels were read on Ethereum within the last `maxAge` seconds.
     function isFresh(uint256 maxAge) external view returns (bool) {
         // Freshness is measured in hours; a few seconds of validator drift do not matter.
+        // slither-disable-start timestamp
         // forge-lint: disable-next-line(block-timestamp)
         return observedAt != 0 && block.timestamp <= uint256(observedAt) + maxAge;
+        // slither-disable-end timestamp
     }
 }

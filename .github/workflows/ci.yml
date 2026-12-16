@@ -47,6 +47,9 @@ jobs:
       - name: Build
         working-directory: contracts
         run: forge build --sizes
+      - name: Lint (warnings fail)
+        working-directory: contracts
+        run: forge lint src -D warnings
       - name: Test
         working-directory: contracts
         env:
@@ -66,3 +69,19 @@ jobs:
           bun script/derive-points.ts --test
           forge fmt test/lamp/DerivedPoints.sol
           git diff --exit-code test/lamp/DerivedPoints.sol
+
+  slither:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Slither
+        run: pip install slither-analyzer==0.11.6
+      - name: Slither (any finding fails; triage in contracts/README.md)
+        working-directory: contracts
+        run: slither .

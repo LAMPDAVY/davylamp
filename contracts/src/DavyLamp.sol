@@ -169,6 +169,8 @@ contract DavyLamp is IDavyLamp {
         // its claim in `owed` instead of blocking the trip.
         if (bounty != 0) {
             (bool ok,) = payable(msg.sender).call{value: bounty}("");
+            // Writing `owed` after the call is the fallback itself; a re-entrant call finds the rung tripped.
+            // slither-disable-next-line reentrancy-benign
             if (!ok) owed[msg.sender] += bounty;
         }
     }
