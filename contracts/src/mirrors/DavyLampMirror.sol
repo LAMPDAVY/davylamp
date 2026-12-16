@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {IDavyLampSignal} from "../interfaces/IDavyLampSignal.sol";
+import {IDavyLampMirror} from "../interfaces/IDavyLampMirror.sol";
 
 /// @title DavyLampMirror
 /// @notice The Davy Lamp's levels on an Arbitrum-family L2 (Arbitrum One, Robinhood Chain), delivered from
@@ -12,7 +12,7 @@ import {IDavyLampSignal} from "../interfaces/IDavyLampSignal.sol";
 ///      Integrators should check freshness: `observedAt` is the Ethereum time at which the relayed state was
 ///      read. A mirror nobody relays to stays at its last level, which is safe for a level that only rises but
 ///      can hide a recent trip; `isFresh` lets a reader require a recent observation.
-contract DavyLampMirror is IDavyLampSignal {
+contract DavyLampMirror is IDavyLampMirror {
     /// @dev Arbitrum adds this offset to the address of an L1 contract that sends a message to L2.
     uint160 internal constant ALIAS_OFFSET = uint160(0x1111000000000000000000000000000000001111);
 

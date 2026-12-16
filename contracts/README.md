@@ -3,8 +3,8 @@
 Foundry project for the Davy Lamp canary, its curve verifiers, and its mirrors on L2.
 
 Status: `DavyLamp` written and tested, with the drand beacon verified on-chain; relay and mirror for
-Arbitrum One and Robinhood Chain written and tested. Not audited, not deployed. Still to come: the
-integrator guard and the OP Stack mirror for Base.
+Arbitrum One and Robinhood Chain written and tested; integrator guard with an example vault. Not audited,
+not deployed. Still to come: the relay keeper and the OP Stack mirror for Base.
 
 ## Layout
 
@@ -15,6 +15,9 @@ integrator guard and the OP Stack mirror for Base.
 | `src/interfaces/IDavyLamp.sol` | The lamp's full interface and events |
 | `src/relay/DavyLampArbitrumRelay.sol` | Ethereum side: sends the lamp's levels to one L2 by retryable ticket |
 | `src/mirrors/DavyLampMirror.sol` | L2 side: accepts updates only from the relay's alias |
+| `src/interfaces/IDavyLampMirror.sol` | The signal plus `observedAt` and `isFresh`, as served on an L2 |
+| `src/guard/DavyGuard.sol` | Base contract for integrators: `whenThreatBelow`, `whenThreatAtLeast`, freshness |
+| `src/examples/GuardedVault.sol` | Example only: a vault that switches to a hash-based exit when the lamp trips |
 | `src/lib/PointDerivation.sol` | Checks that each target point is derived from the public beacon |
 | `src/lib/DrandQuicknet.sol` | Verifies a drand quicknet round on-chain (EIP-2537) and returns its randomness |
 | `src/verifiers/` | `KoblitzMul` (a = 0 curves in Solidity) and `Secp256k1Ecrecover` |
@@ -22,10 +25,32 @@ integrator guard and the OP Stack mirror for Base.
 | `script/drand-vectors.ts` | drand test vectors checked with @noble/curves |
 | `script/gen_bench_vectors.py` | Curve parameter checks and benchmark vectors |
 | `test/lamp/` | Unit, derivation and invariant tests of the lamp |
+| `test/guard/` | Guard and example vault tests |
 | `test/relay/` | Relay and mirror tests, plus an optional fork test against the real Inboxes |
 | `test/bench/` | Gas benchmarks of the verifiers |
 
-Planned: an OP Stack mirror for Base, `src/guard/` (integrator guard), deployment scripts through CreateX.
+Planned: an OP Stack mirror for Base, deployment scripts through CreateX.
+
+## Using the guard
+
+```solidity
+contract MyVault is DavyGuard {
+    // Ethereum: the lamp, no age check. L2: the mirror and a max age, e.g. 14 days.
+    constructor(IDavyLampSignal signal, uint256 maxAge) DavyGuard(signal, maxAge) {}
+
+    function withdraw(uint256 amount) external whenThreatBelow(1) { ... }
+}
+```
+
+`whenThreatBelow(limit)` reverts once `threatLevel() >= limit`, and on an L2 also when the mirror's last
+Ethereum observation is older than `maxAge`. Everything fails closed: a stale mirror, a signal without code,
+or a max age set against the lamp (which has no `isFresh`). `whenThreatAtLeast(level)` opens a path only
+after a trip and needs no age check, because levels never go down. `warningLevel` is deliberately not
+offered: its rungs can be reached classically.
+
+`GuardedVault` shows the intended pattern: ordinary ECDSA-authorised withdrawals stop at threat level 1,
+and users exit by revealing a hash preimage committed at deposit time, which pays only to the destination
+they committed to.
 
 ## How the levels reach an L2
 
