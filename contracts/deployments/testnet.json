@@ -1,0 +1,103 @@
+{
+  "network": "testnet",
+  "deployer": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c2",
+  "createx": "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed",
+  "l1ChainId": 11155111,
+  "l1Explorer": "https://sepolia.etherscan.io",
+  "beacon": {
+    "round": 34871442,
+    "signature": "0x000000000000000000000000000000000f0f0196861ea9930e1d7f392747783402bf1c32834acfd86c7943f49844c066ef35e719c00feb42346bbc5e29121706000000000000000000000000000000000b09d17c31f4cbab7f10aa0c743bda2e107f86e59462a09874c70a266516bf0285d6fbed6c98f6f25db514c2a971492f",
+    "compressed": "0x8f0f0196861ea9930e1d7f392747783402bf1c32834acfd86c7943f49844c066ef35e719c00feb42346bbc5e29121706",
+    "randomness": "0x83bc90a0373e16effe65747fe866d4a6da3c1ff126deffd824ba37e3e6ee098e"
+  },
+  "lamp": {
+    "salt": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c2006c616d702e763100000000",
+    "address": "0xeE52EDF5D1b167812D31B092445691da26596fC2"
+  },
+  "rungs": [
+    {
+      "curve": "Secp160k1",
+      "bits": 160,
+      "tier": 1,
+      "level": 1,
+      "useEcrecover": false,
+      "p": "0x000000000000000000000000fffffffffffffffffffffffffffffffeffffac73",
+      "n": "0x00000000000000000000000100000000000000000001b8fa16dfab9aca16b6b3",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000007",
+      "gx": "0x0000000000000000000000003b4c382ce37aa192a4019e763036f4f5dd4d7ebb",
+      "gy": "0x000000000000000000000000938cf935318fdced6bc28286531733c3f03c4fee",
+      "counter": 1,
+      "qx": "0x00000000000000000000000050058567445a52c8d18ed1a190e485cd3e4c0ece",
+      "qy": "0x000000000000000000000000e5afba8df2007278ea6ab69712bedecce0545cf6"
+    },
+    {
+      "curve": "Secp192k1",
+      "bits": 192,
+      "tier": 1,
+      "level": 2,
+      "useEcrecover": false,
+      "p": "0x0000000000000000fffffffffffffffffffffffffffffffffffffffeffffee37",
+      "n": "0x0000000000000000fffffffffffffffffffffffe26f2fc170f69466a74defd8d",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000003",
+      "gx": "0x0000000000000000db4ff10ec057e9ae26b07d0280b7f4341da5d1b1eae06c7d",
+      "gy": "0x00000000000000009b2f2f6d9c5628a7844163d015be86344082aa88d95e2f9d",
+      "counter": 0,
+      "qx": "0x0000000000000000d5d70dcdb58e1a2526e7af253a10290604c51c9f72984454",
+      "qy": "0x000000000000000085ab9dbaed85c224d16ed304292269ca04efc756b4557abc"
+    },
+    {
+      "curve": "Secp224k1",
+      "bits": 224,
+      "tier": 1,
+      "level": 3,
+      "useEcrecover": false,
+      "p": "0x00000000fffffffffffffffffffffffffffffffffffffffffffffffeffffe56d",
+      "n": "0x000000010000000000000000000000000001dce8d2ec6184caf0a971769fb1f7",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000005",
+      "gx": "0x00000000a1455b334df099df30fc28a169a467e9e47075a90f7e650eb6b7a45c",
+      "gy": "0x000000007e089fed7fba344282cafbd6f7e319f7c0b0bd59e2ca4bdb556d61a5",
+      "counter": 0,
+      "qx": "0x000000008265e00242c78a7614d429489f73f59dcbf306f2ab39b43fdfe7ebdb",
+      "qy": "0x000000000045f49715abc4f340daa2b287d3d538e987b162be580aa9ebcc20c8"
+    },
+    {
+      "curve": "Secp256k1",
+      "bits": 256,
+      "tier": 1,
+      "level": 4,
+      "useEcrecover": true,
+      "p": "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f",
+      "n": "0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000007",
+      "gx": "0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "gy": "0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8",
+      "counter": 0,
+      "qx": "0x3ab2f9c490a7aada32b13c79f800cb0c5dbd475c2b3480f963a22e2fd926764f",
+      "qy": "0xb99caf14252ac6e3373ec6c4905299286965e92fc204659d770fff60456194b6"
+    }
+  ],
+  "targets": [
+    {
+      "name": "Arbitrum Sepolia",
+      "chainId": 421614,
+      "inbox": "0xaAe29B0366299461418F5324a79Afc425BE5ae21",
+      "rpcEnv": "ARBITRUM_SEPOLIA_RPC_URL",
+      "explorer": "https://sepolia.arbiscan.io",
+      "relaySalt": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c20072656c6179343231363134",
+      "relay": "0xE0334374f0eeE9c4d4AD837aA4CC66c78faA4055",
+      "mirrorSalt": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c2006d6972726f722e76310000",
+      "mirror": "0xdF10624175D793aeE8a78b14635b9703805174E3"
+    },
+    {
+      "name": "Robinhood Chain testnet",
+      "chainId": 46630,
+      "inbox": "0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4",
+      "rpcEnv": "ROBINHOOD_TESTNET_RPC_URL",
+      "explorer": "https://explorer.testnet.chain.robinhood.com",
+      "relaySalt": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c20072656c6179343636333000",
+      "relay": "0x39aC4266BEC6Cc75D1cE866A4Ff4EA8e2992BD85",
+      "mirrorSalt": "0x555C0456641d5ff4Fb47E24D6472b4a16aC1b0c2006d6972726f722e76310000",
+      "mirror": "0xdF10624175D793aeE8a78b14635b9703805174E3"
+    }
+  ]
+}

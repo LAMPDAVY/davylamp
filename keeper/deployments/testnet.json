@@ -1,6 +1,26 @@
 {
   "network": "testnet",
   "l1ChainId": 11155111,
-  "lamp": null,
-  "targets": []
+  "l1Explorer": "https://sepolia.etherscan.io",
+  "lamp": "0xeE52EDF5D1b167812D31B092445691da26596fC2",
+  "targets": [
+    {
+      "name": "Arbitrum Sepolia",
+      "chainId": 421614,
+      "inbox": "0xaAe29B0366299461418F5324a79Afc425BE5ae21",
+      "relay": "0xE0334374f0eeE9c4d4AD837aA4CC66c78faA4055",
+      "mirror": "0xdF10624175D793aeE8a78b14635b9703805174E3",
+      "rpcEnv": "ARBITRUM_SEPOLIA_RPC_URL",
+      "explorer": "https://sepolia.arbiscan.io"
+    },
+    {
+      "name": "Robinhood Chain testnet",
+      "chainId": 46630,
+      "inbox": "0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4",
+      "relay": "0x39aC4266BEC6Cc75D1cE866A4Ff4EA8e2992BD85",
+      "mirror": "0xdF10624175D793aeE8a78b14635b9703805174E3",
+      "rpcEnv": "ROBINHOOD_TESTNET_RPC_URL",
+      "explorer": "https://explorer.testnet.chain.robinhood.com"
+    }
+  ]
 }
