@@ -9,7 +9,8 @@
     "status": "bun --env-file=../.env src/cli.ts status",
     "relay": "bun --env-file=../.env src/cli.ts relay",
     "dev": "wrangler dev --test-scheduled",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "setup-bot": "bun --env-file=../.env scripts/setup-bot.ts"
   },
   "dependencies": {
     "viem": "^2.38.0"

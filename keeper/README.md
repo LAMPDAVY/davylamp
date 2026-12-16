@@ -67,6 +67,13 @@ bun src/cli.ts status --deployment my.json  # any deployment file
 
 The `status` and `relay` scripts load `../.env`.
 
+## Setting up the bot
+
+1. Create the bot with @BotFather and put its token in `.env` as `TELEGRAM_BOT_TOKEN=`.
+2. Send the bot a message from your own account; optionally add it to an alert group and post there.
+3. `bun run --cwd keeper setup-bot` fills `TELEGRAM_BOT_NAME`, `TELEGRAM_ADMIN_IDS`, `TELEGRAM_ALERT_CHAT_ID`
+   and a random `TELEGRAM_WEBHOOK_SECRET` in `.env`. It prints the ids, never the token or the secret.
+
 ## Deploying the Worker
 
 After the contracts are deployed and the deployment file is filled:
