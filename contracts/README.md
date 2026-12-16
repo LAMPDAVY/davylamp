@@ -150,6 +150,28 @@ next to the line, with its reason:
 Aderyn was planned as a second analyzer but was retired by Cyfrin in November 2026 (repository archived,
 binaries withdrawn), so it is not used.
 
+### Symbolic tests (Halmos)
+
+`test/symbolic/Symbolic.t.sol` proves properties for every input, not a sample (Halmos 0.3.3, in CI). The
+`check_` functions are skipped by `forge test`.
+
+| Property | Holds for |
+|---|---|
+| Only the relay's alias can update the mirror | every caller and every value |
+| After two deliveries in either order, each mirror field is the larger value | every pair of updates |
+| `isFresh` never reverts, and means observed at least once and at most `maxAge` ago | every observation time, age and clock |
+| `whenThreatBelow` passes exactly when the signal is fresh (or the check is off) and below the limit; `_threatBelow` agrees | every level, limit and freshness |
+| `whenThreatAtLeast` ignores freshness | every level |
+| The warning level never changes the guard's answer | every pair of warning levels |
+| `DavySafeGuard` allows a transaction exactly when it comes from its Safe and the lamp is calm, or it only queues into an enabled Delay with a long enough cooldown | every target, value, operation, level and cooldown; calldata of 0, 3, 4, 36 and 100 bytes |
+| A relay ticket goes to the mirror, refunds the caller, and carries the lamp's levels and the current time | every caller, level and fee |
+
+Halmos found one bug: `isFresh` computed `observedAt + maxAge`, which overflowed and reverted for a `maxAge`
+near `2^256`. It now compares the age instead; `test_isFreshNeverReverts` keeps it fixed. Removing the
+Safe guard's `value != 0` check, or the mirror's maximum on the warning level, makes the matching check fail.
+The lamp itself is not covered: its curve arithmetic is beyond what a symbolic run finishes, and its
+invariants are fuzzed instead (`test/lamp/DavyLampInvariant.t.sol`).
+
 ## Commands
 
 ```sh
@@ -162,6 +184,7 @@ bun script/drand-vectors.ts          # regenerate test/lamp/DrandVectors.sol (of
 ETH_RPC_URL=... forge test --match-contract ForkTest   # relay against the real Inboxes
 forge lint src -D warnings
 slither .                            # pip install slither-analyzer==0.11.6
+halmos --match-contract SymbolicTest --default-bytes-lengths 0,3,4,36,100   # pip install halmos==0.3.3
 ```
 
 RPC URLs come from environment variables named in `foundry.toml` (see `../.env.example`).

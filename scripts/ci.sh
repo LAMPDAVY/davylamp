@@ -38,6 +38,14 @@ if [ -x "$SLITHER" ]; then
 else
   echo "slither not installed locally; CI runs it (pip install slither-analyzer==0.11.6)"
 fi
+echo "== halmos"
+HALMOS="$(command -v halmos || echo "$HOME/.venvs/halmos/bin/halmos")"
+if [ -x "$HALMOS" ]; then
+  "$HALMOS" --match-contract SymbolicTest --default-bytes-lengths 0,3,4,36,100 > "${TMPDIR:-/tmp}/davy-halmos.log" 2>&1 \
+    || { cat "${TMPDIR:-/tmp}/davy-halmos.log"; exit 1; }
+else
+  echo "halmos not installed locally; CI runs it (pip install halmos==0.3.3)"
+fi
 cd ..
 
 echo "== verifier (rust)"
