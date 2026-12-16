@@ -184,6 +184,14 @@ contract DavyLampRelayTest is Test, LampFixtures {
         assertFalse(mirror.isFresh(1 days - 1));
     }
 
+    /// Found by Halmos: `observedAt + maxAge` used to overflow and revert for a very large maxAge.
+    function test_isFreshNeverReverts() public {
+        _deliver(_relay());
+        assertTrue(mirror.isFresh(type(uint256).max));
+        vm.warp(block.timestamp + 365 days);
+        assertTrue(mirror.isFresh(type(uint256).max));
+    }
+
     function test_freshnessUsesL1ObservationNotL2Arrival() public {
         uint256 id = _relay();
         // The ticket sits unredeemed for two days before someone redeems it.

@@ -57,10 +57,12 @@ contract DavyLampMirror is IDavyLampMirror {
 
     /// @notice Whether the levels were read on Ethereum within the last `maxAge` seconds.
     function isFresh(uint256 maxAge) external view returns (bool) {
-        // Freshness is measured in hours; a few seconds of validator drift do not matter.
+        // Freshness is measured in hours; a few seconds of validator drift do not matter. Written as an age,
+        // not as `observedAt + maxAge`, so that no maxAge can overflow and revert (found by Halmos). An L2
+        // clock slightly behind Ethereum's counts as age zero.
         // slither-disable-start timestamp
         // forge-lint: disable-next-line(block-timestamp)
-        return observedAt != 0 && block.timestamp <= uint256(observedAt) + maxAge;
+        return observedAt != 0 && (block.timestamp <= observedAt || block.timestamp - observedAt <= maxAge);
         // slither-disable-end timestamp
     }
 }
