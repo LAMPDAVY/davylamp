@@ -37,6 +37,8 @@ jobs:
         with:
           submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
@@ -77,6 +79,8 @@ jobs:
         with:
           submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

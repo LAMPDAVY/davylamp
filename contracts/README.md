@@ -111,8 +111,10 @@ Measured by the tests (`forge test --mt test_gas -vv`):
 
 ## Static analysis
 
-CI fails on any `forge lint` warning in `src/` and on any Slither finding (`slither.config.json`, Slither
-0.11.6). Two detectors are off for the whole project: `naming-convention` (immutables use UPPER_CASE) and
+CI fails on any `forge lint` warning in `src/` (forge 1.10.1, pinned) and on any Slither finding
+(`slither.config.json`, Slither 0.11.6). `forge lint` skips `require-revert-in-loop`, since the loops that
+revert are validation loops. Every other accepted lint is disabled on its line with a reason. For Slither, two
+detectors are off for the whole project: `naming-convention` (immutables use UPPER_CASE) and
 `low-level-calls` (ETH is sent with `call` on purpose). Every other accepted finding is marked in the source
 next to the line, with its reason:
 

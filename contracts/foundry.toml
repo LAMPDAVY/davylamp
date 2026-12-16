@@ -32,5 +32,9 @@ base = "${BASE_RPC_URL}"
 robinhood = "${ROBINHOOD_RPC_URL}"
 robinhood_testnet = "${ROBINHOOD_TESTNET_RPC_URL}"
 
+[lint]
+# Reverting inside a validation loop is the point of the loop (constructor config, derivation checks).
+exclude_lints = ["require-revert-in-loop"]
+
 [fmt]
 line_length = 120

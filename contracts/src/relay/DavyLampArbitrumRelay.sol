@@ -32,7 +32,10 @@ contract DavyLampArbitrumRelay {
     /// @notice Calldata the mirror receives, for fee estimation (its length sets the submission fee).
     function payload() public view returns (bytes memory) {
         return abi.encodeCall(
-            DavyLampMirror.update, (LAMP.threatLevel(), LAMP.warningLevel(), LAMP.lastChange(), uint64(block.timestamp))
+            DavyLampMirror.update,
+            // uint64 holds timestamps for billions of years.
+            // forge-lint: disable-next-line(unsafe-typecast)
+            (LAMP.threatLevel(), LAMP.warningLevel(), LAMP.lastChange(), uint64(block.timestamp))
         );
     }
 
@@ -49,7 +52,9 @@ contract DavyLampArbitrumRelay {
             MIRROR, 0, maxSubmissionCost, msg.sender, msg.sender, gasLimit, maxFeePerGas, data
         );
         // The ticket id exists only after the call; the Inbox is the rollup's own contract.
-        // slither-disable-next-line reentrancy-events
+        // slither-disable-start reentrancy-events
+        // forge-lint: disable-next-line(reentrancy-events)
         emit Relayed(ticketId, LAMP.threatLevel(), LAMP.warningLevel(), LAMP.lastChange());
+        // slither-disable-end reentrancy-events
     }
 }

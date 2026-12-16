@@ -14,6 +14,8 @@ library Secp256k1Ecrecover {
     function verify(uint256 k, uint256 qx, uint256 qy) internal pure returns (bool) {
         if (k == 0 || k >= N) return false;
         uint256 s = mulmod(k, GX, N);
+        // ecrecover is used as a scalar multiplication here, not to check a signature.
+        // forge-lint: disable-next-line(ecrecover)
         address recovered = ecrecover(bytes32(0), V, bytes32(GX), bytes32(s));
         return recovered != address(0) && recovered == address(uint160(uint256(keccak256(abi.encode(qx, qy)))));
     }

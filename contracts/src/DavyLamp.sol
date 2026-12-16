@@ -108,6 +108,7 @@ contract DavyLamp is IDavyLamp {
             Rung storage r = _rungs.push();
             r.config = c;
         }
+        // forge-lint: disable-next-line(unsafe-typecast)
         lastChange = uint64(block.timestamp);
     }
 
@@ -133,7 +134,10 @@ contract DavyLamp is IDavyLamp {
     function commit(bytes32 commitment) external {
         uint64 existing = commitments[commitment];
         if (existing != 0 && block.number <= existing + COMMIT_TTL) revert AlreadyCommitted();
+        // uint64 holds block numbers and timestamps for billions of years.
+        // forge-lint: disable-next-line(unsafe-typecast)
         commitments[commitment] = uint64(block.number);
+        // forge-lint: disable-next-line(unsafe-typecast)
         emit Committed(commitment, uint64(block.number));
     }
 
@@ -160,6 +164,8 @@ contract DavyLamp is IDavyLamp {
         uint256 bounty = r.bounty;
         r.bounty = 0;
         r.tripped = true;
+        // uint64 holds block numbers for billions of years.
+        // forge-lint: disable-next-line(unsafe-typecast)
         r.trippedBlock = uint64(block.number);
         r.solver = msg.sender;
         _raise(c.tier, c.level);
@@ -206,6 +212,7 @@ contract DavyLamp is IDavyLamp {
             uint8 from = threatLevel;
             if (level > from) {
                 threatLevel = level;
+                // forge-lint: disable-next-line(unsafe-typecast)
                 lastChange = uint64(block.timestamp);
                 emit LevelRaised(Tier.Armed, from, level);
             }
@@ -213,6 +220,7 @@ contract DavyLamp is IDavyLamp {
             uint8 from = warningLevel;
             if (level > from) {
                 warningLevel = level;
+                // forge-lint: disable-next-line(unsafe-typecast)
                 lastChange = uint64(block.timestamp);
                 emit LevelRaised(Tier.Warning, from, level);
             }

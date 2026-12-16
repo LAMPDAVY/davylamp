@@ -56,8 +56,10 @@ library PointDerivation {
 
     /// @dev EIP-198 modexp precompile at 0x05.
     function modexp(uint256 base, uint256 exponent, uint256 modulus) internal view returns (uint256 result) {
-        (bool ok, bytes memory out) =
-            address(0x05).staticcall(abi.encodePacked(uint256(32), uint256(32), uint256(32), base, exponent, modulus));
+        bytes memory input = abi.encodePacked(uint256(32), uint256(32), uint256(32), base, exponent, modulus);
+        // The modexp precompile, not an untrusted contract.
+        // forge-lint: disable-next-line(calls-loop)
+        (bool ok, bytes memory out) = address(0x05).staticcall(input);
         if (!ok || out.length != 32) revert ModexpFailed();
         result = abi.decode(out, (uint256));
     }

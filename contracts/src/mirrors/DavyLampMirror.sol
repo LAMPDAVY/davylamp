@@ -49,6 +49,8 @@ contract DavyLampMirror is IDavyLampMirror {
         if (warning > warningLevel) warningLevel = warning;
         if (lampLastChange > lastChange) lastChange = lampLastChange;
         if (l1ObservedAt > observedAt) observedAt = l1ObservedAt;
+        // uint64 holds timestamps for billions of years.
+        // forge-lint: disable-next-line(unsafe-typecast)
         receivedAt = uint64(block.timestamp);
         emit Updated(threatLevel, warningLevel, lastChange, observedAt);
     }

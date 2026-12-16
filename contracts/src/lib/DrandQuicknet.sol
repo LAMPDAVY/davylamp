@@ -62,6 +62,8 @@ library DrandQuicknet {
         if (signature.length != 128) revert BadSignatureLength();
         bytes memory hm = hashToG1(abi.encodePacked(sha256(abi.encodePacked(round))));
         bytes memory input = bytes.concat(signature, NEG_G2_GENERATOR, hm, PUBLIC_KEY);
+        // A precompile at a fixed address: its output size is fixed by EIP-2537.
+        // forge-lint: disable-next-line(return-bomb)
         (bool ok, bytes memory out) = PAIRING_CHECK.staticcall{gas: PAIRING_GAS}(input);
         // The precompile fails on points off the curve or outside the subgroup, and returns 0 on a bad pairing.
         if (!ok || out.length != 32 || abi.decode(out, (uint256)) != 1) revert InvalidSignature();
@@ -120,6 +122,8 @@ library DrandQuicknet {
         // forge-lint: disable-next-line(unsafe-typecast)
         bytes32 b0 = sha256(bytes.concat(new bytes(64), message, bytes2(uint16(lenInBytes)), bytes1(0), dstPrime));
         bytes32 bi = sha256(bytes.concat(b0, bytes1(0x01), dstPrime));
+        // Rounding lenInBytes up to whole 32-byte blocks is intended.
+        // forge-lint: disable-next-line(divide-before-multiply)
         out = new bytes(ell * 32);
         assembly ("memory-safe") {
             mstore(add(out, 0x20), bi)
@@ -151,6 +155,8 @@ library DrandQuicknet {
 
     function _call(address precompile, bytes memory input, uint256 outLength) private view returns (bytes memory out) {
         bool ok;
+        // Only the fixed EIP-2537 precompiles are called here.
+        // forge-lint: disable-next-line(return-bomb)
         (ok, out) = precompile.staticcall{gas: OTHER_GAS}(input);
         if (!ok || out.length != outLength) revert PrecompileFailed(precompile);
     }

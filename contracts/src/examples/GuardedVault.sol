@@ -58,6 +58,8 @@ contract GuardedVault is DavyGuard {
     }
 
     function _send(address to, uint256 amount) private {
+        // The destination is the caller's choice for their own funds, or the committed recovery address.
+        // forge-lint: disable-next-line(arbitrary-send-eth)
         (bool ok,) = to.call{value: amount}("");
         if (!ok) revert TransferFailed();
     }
