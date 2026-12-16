@@ -150,6 +150,13 @@
     .changelog strong { color: var(--ink); }
     .changelog a { font-variant-numeric: tabular-nums; }
 
+    .deployed { width: 100%; border-collapse: collapse; margin: 2rem 0 1rem; }
+    .deployed th, .deployed td { text-align: left; vertical-align: top; padding: 0.85rem 1rem 0.85rem 0; border-bottom: 1px solid var(--wall-deep); }
+    .deployed th { font-weight: 700; width: 14rem; }
+    .deployed td { color: var(--ink-soft); }
+    .deployed .addr { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.92rem; word-break: break-all; }
+    .deployed small { display: block; color: var(--ink-soft); }
+
     .contact { background: var(--ink); color: var(--wall); border-top: 0; }
     .contact h2, .contact h3 { color: var(--wall); }
     .contact p { color: #C3CCD5; }
@@ -168,6 +175,8 @@
       .rules { grid-template-columns: 1fr; }
       .timeline li, .changelog > li { grid-template-columns: 1fr; gap: 0.25rem; }
       .figures div { grid-template-columns: 5.5rem 1fr; }
+      .deployed th, .deployed td { display: block; width: auto; padding-right: 0; }
+      .deployed th { border-bottom: 0; padding-bottom: 0; }
       nav a:not(:last-child) { display: none; }
     }
   </style>
@@ -179,6 +188,7 @@
       <nav aria-label="Main">
         <a href="#lamp">The lamp</a>
         <a href="#index">The index</a>
+        <a href="#testnet">Testnet</a>
         <a href="#timeline">Timeline</a>
         <a href="#changelog">Changelog</a>
         <a href="/whitepaper">Whitepaper</a>
@@ -313,12 +323,27 @@
         </div>
       </section>
 
+      <section id="testnet" aria-labelledby="testnet-heading">
+        <h2 id="testnet-heading">Live on testnet</h2>
+        <p>The lamp and its copies have run on public testnets since 17 December 2026, deployed by the same scripts that will deploy mainnet. Each contract sits at the same address on every chain it lives on. The target points come from drand quicknet round <a href="https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/34871442">34871442</a>, which the lamp checked when it was deployed.</p>
+        <table class="deployed">
+          <tbody>
+            <tr><th scope="row">Lamp<small>Sepolia</small></th><td><a class="addr" href="https://sepolia.etherscan.io/address/0xc27aa7a0b2a53e72c5343Dc175ddb0027B29925a">0xc27aa7a0b2a53e72c5343Dc175ddb0027B29925a</a></td></tr>
+            <tr><th scope="row">Relay to Arbitrum<small>Sepolia</small></th><td><a class="addr" href="https://sepolia.etherscan.io/address/0xA6D0d4B078925FDD6B1ad3664AcA8aD82216c151">0xA6D0d4B078925FDD6B1ad3664AcA8aD82216c151</a></td></tr>
+            <tr><th scope="row">Relay to Robinhood Chain<small>Sepolia</small></th><td><a class="addr" href="https://sepolia.etherscan.io/address/0x38979eb08D79fA545D88fE077A38Fe0F676a83e2">0x38979eb08D79fA545D88fE077A38Fe0F676a83e2</a></td></tr>
+            <tr><th scope="row">Copy<small>Arbitrum Sepolia</small></th><td><a class="addr" href="https://sepolia.arbiscan.io/address/0xD80760d0D52D41F6D7e552000b30321c78Cd4816">0xD80760d0D52D41F6D7e552000b30321c78Cd4816</a></td></tr>
+            <tr><th scope="row">Copy<small>Robinhood Chain testnet</small></th><td><a class="addr" href="https://explorer.testnet.chain.robinhood.com/address/0xD80760d0D52D41F6D7e552000b30321c78Cd4816">0xD80760d0D52D41F6D7e552000b30321c78Cd4816</a></td></tr>
+          </tbody>
+        </table>
+        <p>A keeper relays the level to both copies when it changes and at least once a week. Ask <a href="https://t.me/davykeeper_bot">@davykeeper_bot</a> on Telegram for <code>/status</code>, or read the <a href="https://davy-keeper.mutingudin12.workers.dev/status">keeper's status as JSON</a>. Testnet rungs carry no bounty, and none of this is audited yet.</p>
+      </section>
+
       <section id="timeline" aria-labelledby="timeline-heading">
         <h2 id="timeline-heading">Timeline</h2>
         <ol class="timeline">
-          <li class="now"><time>December 2026</time><p>Lamp contract, drand-derived target points, the Arbitrum One and Robinhood Chain copies, the integrator and Safe guards, the relay keeper, static analysis, symbolic tests and an independent verifier written and tested. Index scanner covers 20 targets on two axes. Audit booking and sponsor talks under way.</p></li>
-          <li><time>January 2027</time><p>Deployment scripts with a dry run on Robinhood Chain testnet and Arbitrum Sepolia.</p></li>
-          <li><time>February 2027</time><p>Public testnet on Robinhood Chain testnet and Arbitrum Sepolia, in parallel with the external audit.</p></li>
+          <li class="now"><time>December 2026</time><p>Lamp contract, drand-derived target points, the Arbitrum One and Robinhood Chain copies, the integrator and Safe guards, the relay keeper, static analysis, symbolic tests and an independent verifier written and tested. Index scanner covers 20 targets on two axes. Public testnet live on Sepolia, Arbitrum Sepolia and Robinhood Chain testnet, ahead of plan.</p></li>
+          <li><time>January 2027</time><p>Open testnet trials with integrators and solvers on the training rungs. External audit booked.</p></li>
+          <li><time>February 2027</time><p>External audit, with fixes redeployed to testnet as they land.</p></li>
           <li><time>March 2027</time><p>Mainnet on Ethereum, Arbitrum One and Robinhood Chain, with funded bounties on every armed rung.</p></li>
           <li><time>Spring 2027</time><p>First Davy Index reports, published after each protocol has had the chance to respond.</p></li>
         </ol>
@@ -326,8 +351,16 @@
 
       <section id="changelog" aria-labelledby="changelog-heading">
         <h2 id="changelog-heading">Changelog</h2>
-        <p>What has shipped to the <a href="https://github.com/pacong12/davylamp">open repository</a>. Nothing is audited or deployed yet.</p>
+        <p>What has shipped to the <a href="https://github.com/pacong12/davylamp">open repository</a>. Nothing is audited or on mainnet yet.</p>
         <ol class="changelog">
+          <li>
+            <time datetime="2026-12-17">17 December 2026</time>
+            <ul>
+              <li><strong>Public testnet.</strong> The lamp is live on Sepolia, with copies on Arbitrum Sepolia and Robinhood Chain testnet, at the addresses <a href="#testnet">listed above</a>. The first relayed level has landed on Arbitrum Sepolia. <a href="https://github.com/pacong12/davylamp/commit/92d7359">92d7359</a></li>
+              <li><strong>Keeper and bot running.</strong> The relay keeper runs every ten minutes on a Cloudflare Worker, and <a href="https://t.me/davykeeper_bot">@davykeeper_bot</a> answers <code>/status</code> for anyone. <a href="https://github.com/pacong12/davylamp/commit/fbc0c71">fbc0c71</a></li>
+              <li><strong>Deployment scripts.</strong> One script deploys every chain through CreateX, so each contract lands at an address fixed in advance and only our deployer can claim it. A dry run on forks of all three testnets runs before every deployment. <a href="https://github.com/pacong12/davylamp/commit/fa19db7">fa19db7</a></li>
+            </ul>
+          </li>
           <li>
             <time datetime="2026-12-16">16 December 2026</time>
             <ul>
