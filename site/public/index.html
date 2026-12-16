@@ -4,17 +4,336 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Davy</title>
+  <title>Davy: a safety lamp for elliptic-curve keys</title>
+  <meta name="description" content="Davy gives smart contracts an on-chain signal of quantum progress against elliptic-curve keys, and rates which protocols depend on keys that are already public.">
+  <meta property="og:title" content="Davy: a safety lamp for elliptic-curve keys">
+  <meta property="og:description" content="Bounties on keys of growing size. When one breaks, every contract that reads the lamp knows.">
+  <meta name="theme-color" content="#E3E7EA">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4c3 5 6 8 6 13a6 6 0 0 1-12 0c0-5 3-8 6-13z' fill='%232B54C9'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0d0c; color: #e8e4d8; font: 16px/1.6 ui-monospace, Menlo, monospace; }
-    main { max-width: 36rem; padding: 2rem; }
-    h1 { font-size: 2rem; margin: 0 0 1rem; }
+    :root {
+      --wall: #E3E7EA;
+      --wall-deep: #D3D9DE;
+      --ink: #17202B;
+      --ink-soft: #46525F;
+      --brass: #8C6A22;
+      --flame: #2B54C9;
+      --broken: #A8322A;
+      --measure: 34rem;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--wall);
+      color: var(--ink);
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      font-feature-settings: 'tnum' 1;
+    }
+    a { color: var(--flame); text-underline-offset: 0.18em; }
+    a:hover { color: var(--ink); }
+    :focus-visible { outline: 3px solid var(--flame); outline-offset: 3px; border-radius: 2px; }
+    .wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; }
+
+    header.top { display: flex; justify-content: space-between; align-items: baseline; padding-top: 1.5rem; }
+    .mark { font-weight: 900; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; color: var(--ink); }
+    nav a { margin-left: 1.25rem; color: var(--ink-soft); text-decoration: none; }
+    nav a:hover { color: var(--ink); text-decoration: underline; }
+
+    /* Hero: the lamp beside the claim. */
+    .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 3rem; align-items: center; padding: 4.5rem 0 5rem; }
+    h1 {
+      font-weight: 900;
+      font-size: clamp(2.6rem, 6.2vw, 5rem);
+      line-height: 0.98;
+      letter-spacing: -0.035em;
+      margin: 0 0 1.75rem;
+      max-width: 12ch;
+    }
+    .lede { font-size: 1.25rem; line-height: 1.5; max-width: var(--measure); margin: 0 0 2rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.75rem; }
+    .button {
+      display: inline-block; padding: 0.8rem 1.3rem; border-radius: 999px; font-weight: 700; text-decoration: none;
+      border: 2px solid var(--ink);
+    }
+    .button.primary { background: var(--ink); color: var(--wall); }
+    .button.primary:hover { background: var(--flame); border-color: var(--flame); color: #fff; }
+    .button.quiet { color: var(--ink); }
+    .button.quiet:hover { background: var(--ink); color: var(--wall); }
+    .status { color: var(--ink-soft); max-width: var(--measure); margin: 0; font-size: 0.95rem; }
+
+    .lamp { justify-self: center; width: min(100%, 17rem); margin: 0; }
+    .lamp svg { display: block; width: 100%; height: auto; }
+    .lamp figcaption { margin-top: 1rem; font-size: 0.95rem; color: var(--ink-soft); text-align: center; }
+    .lamp figcaption strong { color: var(--ink); }
+    .flame { transform-origin: 120px 262px; animation: flicker 3.2s ease-in-out infinite; }
+    @keyframes flicker {
+      0%, 100% { transform: scale(1, 1); }
+      30% { transform: scale(0.97, 1.04); }
+      55% { transform: scale(1.02, 0.97); }
+      80% { transform: scale(0.99, 1.02); }
+    }
+    @media (prefers-reduced-motion: reduce) { .flame { animation: none; } }
+
+    section { padding: 4.5rem 0; border-top: 1px solid var(--wall-deep); }
+    h2 { font-weight: 900; font-size: clamp(1.9rem, 3.6vw, 2.75rem); letter-spacing: -0.03em; line-height: 1.05; margin: 0 0 1.25rem; max-width: 18ch; }
+    h3 { font-weight: 700; font-size: 1.2rem; margin: 0 0 0.4rem; }
+    p { max-width: var(--measure); }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+    .split.spaced { margin-top: 3.5rem; }
+
+    /* The problem, in measured figures. */
+    .figures { display: grid; gap: 1.75rem; margin: 0; }
+    .figures div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem; align-items: baseline; }
+    .figures dt { font-weight: 900; font-size: 3rem; line-height: 1; letter-spacing: -0.03em; }
+    .figures dd { margin: 0; color: var(--ink-soft); }
+    .figures .hot dt { color: var(--broken); }
+    .fine { font-size: 0.9rem; color: var(--ink-soft); }
+
+    /* Rung ladder: the bit sizes are the design. */
+    .ladder { list-style: none; margin: 2.5rem 0 0; padding: 0; border-left: 4px solid var(--brass); }
+    .ladder li {
+      display: grid; grid-template-columns: 9rem minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.5rem; align-items: baseline;
+      padding: 1.1rem 0 1.1rem 1.5rem; border-bottom: 1px solid var(--wall-deep); position: relative;
+    }
+    .ladder li::before {
+      content: ''; position: absolute; left: -12px; top: 1.75rem; width: 20px; height: 4px; background: var(--brass);
+    }
+    .bits { font-weight: 900; font-size: 2.4rem; line-height: 1; letter-spacing: -0.03em; }
+    .bits small { font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--ink-soft); margin-left: 0.25rem; }
+    .tier { font-weight: 700; }
+    .armed .tier { color: var(--flame); }
+    .ladder .note { color: var(--ink-soft); font-size: 0.98rem; }
+    .ladder .training .bits, .ladder .warning .bits { color: var(--ink-soft); }
+
+    /* Claim flow: a real sequence, so it is numbered. */
+    .steps { counter-reset: step; list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 1.5rem; }
+    .steps li { counter-increment: step; display: grid; grid-template-columns: 2.5rem 1fr; gap: 0.75rem; }
+    .steps li::before { content: counter(step); font-weight: 900; font-size: 1.5rem; line-height: 1.2; color: var(--brass); }
+    .steps strong { display: block; font-size: 1.05rem; }
+    .steps p { margin: 0; color: var(--ink-soft); }
+
+    .rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 2.5rem; margin-top: 1rem; }
+    .rules strong { display: block; font-size: 1.05rem; }
+    .rules p { margin: 0; color: var(--ink-soft); }
+
+    /* Index example: a control tree drawn with type, not boxes. */
+    .tree {
+      margin: 0; padding: 1.5rem; background: var(--ink); color: var(--wall); border-radius: 6px;
+      font-size: 0.95rem; line-height: 1.75; overflow-x: auto;
+    }
+    .tree ul { list-style: none; margin: 0; padding-left: 1.25rem; border-left: 1px solid #3A4654; }
+    .tree > ul { padding-left: 0; border-left: 0; }
+    .tree li { padding-left: 0.75rem; }
+    .tree .k { color: #9FB4F2; }
+    .tree .x { color: #F0A39B; }
+    .tree .ok { color: #B8C7A6; }
+    .tree figcaption { margin-top: 1rem; color: #A9B4C0; font-size: 0.85rem; }
+
+    .timeline { list-style: none; padding: 0; margin: 2rem 0 0; }
+    .timeline li { display: grid; grid-template-columns: 12rem 1fr; gap: 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--wall-deep); }
+    .timeline time { font-weight: 700; }
+    .timeline .now time { color: var(--flame); }
+    .timeline p { margin: 0; color: var(--ink-soft); }
+
+    .contact { background: var(--ink); color: var(--wall); border-top: 0; }
+    .contact h2, .contact h3 { color: var(--wall); }
+    .contact p { color: #C3CCD5; }
+    .contact a { color: #9FB4F2; }
+    .contact a:hover { color: #fff; }
+    .offers { display: grid; gap: 1.5rem; }
+    .offers p { margin: 0; }
+
+    footer { padding: 2rem 0 3rem; color: var(--ink-soft); font-size: 0.9rem; }
+
+    @media (max-width: 860px) {
+      .hero, .split { grid-template-columns: 1fr; }
+      .hero { padding-top: 2.5rem; gap: 2rem; }
+      .lamp { width: 12rem; grid-row: 1; }
+      .ladder li { grid-template-columns: 1fr; gap: 0.25rem; }
+      .rules { grid-template-columns: 1fr; }
+      .timeline li { grid-template-columns: 1fr; gap: 0.25rem; }
+      .figures div { grid-template-columns: 5.5rem 1fr; }
+      nav a:not(:last-child) { display: none; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Davy</h1>
-    <p>Placeholder. Nothing is published here yet.</p>
-  </main>
+  <div class="wrap">
+    <header class="top">
+      <a class="mark" href="/">Davy</a>
+      <nav aria-label="Main">
+        <a href="#lamp">The lamp</a>
+        <a href="#index">The index</a>
+        <a href="#timeline">Timeline</a>
+        <a href="https://github.com/pacong12/davylamp">Code</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div>
+          <h1>A safety lamp for elliptic-curve keys</h1>
+          <p class="lede">Miners carried the Davy lamp because its flame changed before the air turned deadly. Davy does the same for blockchains: it puts bounties on keys of growing size, and when one breaks, every contract that reads the lamp knows quantum attacks have moved closer to the keys that guard real money.</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/pacong12/davylamp">Read the code</a>
+            <a class="button quiet" href="#contact">Sponsor or review</a>
+          </div>
+          <p class="status">Open source under MIT. Testnet in February 2027, mainnet in March 2027 after an external audit.</p>
+        </div>
+
+        <figure class="lamp">
+          <svg viewBox="0 0 240 420" role="img" aria-labelledby="lamp-title">
+            <title id="lamp-title">A Davy lamp with a small, steady blue flame</title>
+            <path d="M120 8a14 14 0 1 1 0 28" fill="none" stroke="#8C6A22" stroke-width="5"/>
+            <path d="M120 36v18" stroke="#8C6A22" stroke-width="5"/>
+            <path d="M84 54h72l12 28H72z" fill="#8C6A22"/>
+            <rect x="72" y="82" width="96" height="210" fill="#D3D9DE" fill-opacity="0.55"/>
+            <g stroke="#17202B" stroke-opacity="0.32" stroke-width="1">
+              <path d="M78 82v210M86 82v210M94 82v210M102 82v210M110 82v210M118 82v210M126 82v210M134 82v210M142 82v210M150 82v210M158 82v210M166 82v210"/>
+              <path d="M72 104h96M72 126h96M72 148h96M72 170h96M72 192h96M72 214h96M72 236h96M72 258h96M72 280h96"/>
+            </g>
+            <path d="M66 82v210M174 82v210" stroke="#8C6A22" stroke-width="6"/>
+            <g class="flame">
+              <path d="M120 222c9 14 16 22 16 33a16 16 0 0 1-32 0c0-11 7-19 16-33z" fill="#2B54C9"/>
+              <path d="M120 240c4 7 7 11 7 16a7 7 0 0 1-14 0c0-5 3-9 7-16z" fill="#E3E7EA" fill-opacity="0.85"/>
+            </g>
+            <rect x="112" y="270" width="16" height="22" fill="#17202B"/>
+            <path d="M60 292h120v14H60z" fill="#8C6A22"/>
+            <path d="M66 306h108l-8 92H74z" fill="#17202B"/>
+            <path d="M58 398h124v12H58z" fill="#8C6A22"/>
+          </svg>
+          <figcaption><strong>Threat level 0 of 4.</strong> No armed key has been broken. The live value will be read from the contract after launch.</figcaption>
+        </figure>
+      </div>
+
+      <section aria-labelledby="problem">
+        <div class="split">
+          <div>
+            <h2 id="problem">The keys that run DeFi are already public</h2>
+            <p>An account reveals its public key the first time it signs. Today that is harmless. A large enough quantum computer running Shor's algorithm turns a public key back into the private key, and many of the keys that can upgrade, mint or freeze major protocols have signed thousands of times.</p>
+            <p>There is no on-chain signal that says when this becomes real, and no public measure of who depends on exposed keys. Davy provides both.</p>
+          </div>
+          <div>
+            <dl class="figures">
+              <div><dt>20</dt><dd>major stablecoins, wrapped assets, lending markets, exchanges and chains in our first scan</dd></div>
+              <div><dt>142</dt><dd>distinct keys at the end of their upgrade, mint, freeze and admin roles</dd></div>
+              <div class="hot"><dt>91</dt><dd>of those keys have already published their public key on-chain</dd></div>
+              <div class="hot"><dt>6</dt><dd>of the 20 have a privileged role that one exposed key can use alone, with no multisig or timelock</dd></div>
+            </dl>
+            <p class="fine">Davy Index universe v0, scanned December 2026 on Ethereum, Arbitrum, Base and Robinhood Chain. Per-protocol results are shared with each team before anything is published.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="lamp" aria-labelledby="lamp-heading">
+        <h2 id="lamp-heading">The lamp: bounties on keys nobody knows</h2>
+        <p>Each rung is a public point on an elliptic curve, derived from a drand randomness beacon so that no one, including us, knows its private key. Breaking a small curve proves little. Breaking a 160-bit curve takes about 2<sup>80</sup> classical operations, out of reach for anyone today, so a valid answer there is evidence of something new.</p>
+
+        <ol class="ladder" aria-label="Rungs from largest to smallest">
+          <li class="armed"><span class="bits">256<small>bits</small></span><span class="tier">Armed, level 4</span><span class="note">secp256k1 itself, the curve behind Ethereum and Bitcoin keys. About 9,000 gas to verify.</span></li>
+          <li class="armed"><span class="bits">224<small>bits</small></span><span class="tier">Armed, level 3</span><span class="note">secp224k1. About 330,000 gas to verify.</span></li>
+          <li class="armed"><span class="bits">192<small>bits</small></span><span class="tier">Armed, level 2</span><span class="note">secp192k1. About 284,000 gas to verify.</span></li>
+          <li class="armed"><span class="bits">160<small>bits</small></span><span class="tier">Armed, level 1</span><span class="note">secp160k1. About 260,000 gas to verify. The first rung that moves the threat level.</span></li>
+          <li class="warning"><span class="bits">112<small>to 128</small></span><span class="tier">Warning</span><span class="note">Reachable classically at high cost. Raises a separate warning level, never the threat level.</span></li>
+          <li class="training"><span class="bits">16<small>to 96</small></span><span class="tier">Training</span><span class="note">Solvable today. A public leaderboard for testing tools.</span></li>
+        </ol>
+        <p class="fine">Verification costs measured with Foundry on the published curve verifiers.</p>
+
+        <div class="split spaced">
+          <div>
+            <h3>How a rung is claimed</h3>
+            <ol class="steps">
+              <li><div><strong>Commit</strong><p>The solver submits a hash that binds the key to their own address, so nobody can copy the answer from the mempool.</p></div></li>
+              <li><div><strong>Wait one block</strong><p>The commitment is fixed on-chain before the key is shown.</p></div></li>
+              <li><div><strong>Reveal</strong><p>The contract checks the key against the rung's public point, pays the bounty and raises the level in the same transaction.</p></div></li>
+            </ol>
+          </div>
+          <div>
+            <h3>What contracts can rely on</h3>
+            <div class="rules">
+              <div><strong>Only goes up</strong><p>A broken rung stays broken. The level can never be lowered.</p></div>
+              <div><strong>No owner</strong><p>No admin key, no upgrade path, no pause. The lamp cannot be switched off.</p></div>
+              <div><strong>Canonical bridges only</strong><p>Copies on Arbitrum One and Robinhood Chain receive the level through Arbitrum's own messaging, with a timestamp so readers can see how fresh it is.</p></div>
+              <div><strong>Paid from day one</strong><p>Every armed rung holds its bounty in ETH from a sponsor pool from the first block.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="index" aria-labelledby="index-heading">
+        <div class="split">
+          <div>
+            <h2 id="index-heading">The index: who holds the keys</h2>
+            <p>The Davy Index follows every privileged role of a protocol down to the keys at the end of it. It looks through proxy admins, multisigs, timelocks, role-based access control, governance contracts and addresses relayed from Ethereum to layer 2.</p>
+            <p>For every key it finds, it checks all four chains for a signature that has already revealed the public key. The result separates what a protocol could fix today from what waits on a migration to post-quantum signatures.</p>
+            <p><a href="https://github.com/pacong12/davylamp/tree/main/index">The scanner is open source</a>, so any result can be reproduced from public chain data.</p>
+          </div>
+          <figure class="tree" aria-label="Example control tree">
+            <ul>
+              <li>Token contract, <span class="k">upgrade role</span>
+                <ul>
+                  <li>Proxy admin, owned by
+                    <ul>
+                      <li>Safe, 4 of 7
+                        <ul>
+                          <li>Key A <span class="x">public key on-chain</span></li>
+                          <li>Key B <span class="ok">no signature seen</span></li>
+                          <li>Timelock, 2 days
+                            <ul><li>Governance vote</li></ul>
+                          </li>
+                        </ul>
+                      </li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+              <li>Token contract, <span class="k">mint role</span>
+                <ul><li>Key C <span class="x">public key on-chain, acts alone</span></li></ul>
+              </li>
+            </ul>
+            <figcaption>Illustrative example. Real results are shared with each protocol first.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="timeline" aria-labelledby="timeline-heading">
+        <h2 id="timeline-heading">Timeline</h2>
+        <ol class="timeline">
+          <li class="now"><time>December 2026</time><p>Curve verifiers and gas benchmarks published. Index scanner covers 20 targets. Audit booking and sponsor talks under way.</p></li>
+          <li><time>January 2027</time><p>Lamp contract, hash-to-curve derivation from drand, and the Arbitrum One and Robinhood Chain copies.</p></li>
+          <li><time>February 2027</time><p>Public testnet on Robinhood Chain testnet and Arbitrum Sepolia, in parallel with the external audit.</p></li>
+          <li><time>March 2027</time><p>Mainnet on Ethereum, Arbitrum One and Robinhood Chain, with funded bounties on every armed rung.</p></li>
+          <li><time>Spring 2027</time><p>First Davy Index reports, published after each protocol has had the chance to respond.</p></li>
+        </ol>
+      </section>
+    </main>
+  </div>
+
+  <section class="contact" id="contact" aria-labelledby="contact-heading">
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <h2 id="contact-heading">Work with us</h2>
+          <p>Bounties come from sponsors, not from trading fees, so the lamp keeps working whatever the market does. We are lining up the first sponsors and reviewers now.</p>
+        </div>
+        <div class="offers">
+          <div><h3>Sponsor a rung</h3><p>Fund the bounty on an armed rung. Sponsors are named next to their rung on this page.</p></div>
+          <div><h3>Review the code</h3><p>Auditors and cryptographers: the curve arithmetic and the claim flow are the parts we most want challenged.</p></div>
+          <div><h3>Get your protocol checked</h3><p>See your own control tree and key exposure privately before any report is published.</p></div>
+          <p><a href="https://github.com/pacong12/davylamp/issues/new">Open an issue on GitHub</a> to reach the team. A project email follows with our domain.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <footer>Davy. Open source under the MIT licence.</footer>
+  </div>
 </body>
 </html>
