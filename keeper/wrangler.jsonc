@@ -1,0 +1,21 @@
+{
+  // Davy Lamp relay keeper. Not deployed until the lamp, relays and mirrors are (sprint 03 item 6).
+  // Secrets, set with `wrangler secret put`, never in this file:
+  //   KEEPER_PRIVATE_KEY       hot wallet that pays relay fees; hold only gas money in it
+  //   TELEGRAM_BOT_TOKEN       from BotFather
+  //   TELEGRAM_WEBHOOK_SECRET  random string; Telegram sends it back on every webhook call
+  "name": "davy-keeper",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "NETWORK": "testnet",
+    // RPC URLs default to public endpoints (src/env.ts); set L1_RPC_URL or a mirror's rpcEnv to override.
+    "TELEGRAM_ALERT_CHAT_ID": "",
+    "TELEGRAM_ADMIN_IDS": "",
+    "TELEGRAM_BOT_NAME": ""
+  }
+}

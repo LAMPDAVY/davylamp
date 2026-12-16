@@ -1,0 +1,22 @@
+{
+  "name": "@davy/keeper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test test/unit",
+    "test:e2e": "(cd ../contracts && forge build > /dev/null) && bun test test/e2e",
+    "status": "bun --env-file=../.env src/cli.ts status",
+    "relay": "bun --env-file=../.env src/cli.ts relay",
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "viem": "^2.38.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.173.0"
+  }
+}

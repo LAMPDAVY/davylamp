@@ -8,8 +8,11 @@ echo "== typescript"
 bun install --frozen-lockfile
 bun run --cwd index typecheck
 bun run --cwd contracts typecheck
+bun run --cwd keeper typecheck
 bun run --cwd index test
+bun run --cwd keeper test
 (cd site && bunx wrangler deploy --dry-run > /dev/null)
+(cd keeper && bunx wrangler deploy --dry-run > /dev/null)
 
 echo "== contracts"
 git submodule update --init --recursive
@@ -18,6 +21,7 @@ forge fmt --check
 forge build --sizes > /dev/null
 forge lint src -D warnings > /dev/null
 FOUNDRY_PROFILE=ci forge test
+bun run --cwd ../keeper test:e2e
 python3 -I script/gen_bench_vectors.py > /dev/null
 git diff --exit-code test/bench/Vectors.sol
 bun script/drand-vectors.ts > /dev/null

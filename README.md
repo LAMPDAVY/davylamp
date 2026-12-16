@@ -15,6 +15,7 @@ The design is described in the whitepaper, [`site/public/whitepaper.html`](site/
 |---|---|
 | `contracts/` | Foundry project: the lamp, drand verification, L2 relay and mirror, integrator guard |
 | `index/` | Davy Index scanner (TypeScript, viem) |
+| `keeper/` | Relay keeper: Cloudflare Worker cron, Telegram bot and a public relay script |
 | `verifier/` | Independent Rust check of the beacon and target points |
 | `site/` | Cloudflare Worker serving the landing page and whitepaper |
 | `scripts/ci.sh` | Runs the CI checks locally |
@@ -33,6 +34,7 @@ cp .env.example .env   # optional: your own RPC URLs
 ```sh
 bun run ci                       # every CI check, locally
 bun run contracts:test           # Foundry tests, including curve gas benchmarks
+bun run keeper:status            # lamp and mirror levels (see keeper/README.md)
 bun run --cwd index scan                 # scan the 20 targets of universe v0
 bun run --cwd index scan usdc-base       # scan one target
 bun run --cwd index scan 0x...           # resolve who controls one address on Ethereum

@@ -25,6 +25,17 @@
         "typescript": "^5.9.0",
       },
     },
+    "keeper": {
+      "name": "@davy/keeper",
+      "dependencies": {
+        "viem": "^2.38.0",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "typescript": "^5.9.0",
+        "wrangler": "^4.173.0",
+      },
+    },
     "site": {
       "name": "@davy/site",
       "devDependencies": {
@@ -58,6 +69,8 @@
     "@davy/contracts": ["@davy/contracts@workspace:contracts"],
 
     "@davy/index": ["@davy/index@workspace:index"],
+
+    "@davy/keeper": ["@davy/keeper@workspace:keeper"],
 
     "@davy/site": ["@davy/site@workspace:site"],
 

@@ -4,6 +4,7 @@
   "workspaces": [
     "contracts",
     "index",
+    "keeper",
     "site"
   ],
   "scripts": {
@@ -14,6 +15,8 @@
     "index:typecheck": "bun run --cwd index typecheck",
     "site:dev": "bun run --cwd site dev",
     "site:deploy": "bun run --cwd site deploy",
-    "contracts:derive-test": "bun run --cwd contracts derive:test"
+    "contracts:derive-test": "bun run --cwd contracts derive:test",
+    "keeper:status": "bun run --cwd keeper status",
+    "keeper:test": "bun run --cwd keeper test"
   }
 }
