@@ -10,6 +10,8 @@ optimizer_runs = 200
 via_ir = true
 bytecode_hash = "none"
 cbor_metadata = false
+# Deploy scripts and the fork dry run read their inputs from deployments/<network>.json.
+fs_permissions = [{ access = "read", path = "./deployments" }]
 # Safe v1.4.1 is written for the legacy code generator and runs out of stack under via-IR. It is only used by
 # tests; every Davy contract still compiles with via-IR.
 additional_compiler_profiles = [{ name = "legacy", via_ir = false }]

@@ -172,6 +172,48 @@ Safe guard's `value != 0` check, or the mirror's maximum on the warning level, m
 The lamp itself is not covered: its curve arithmetic is beyond what a symbolic run finishes, and its
 invariants are fuzzed instead (`test/lamp/DavyLampInvariant.t.sol`).
 
+## Deploying
+
+Every contract is created through [CreateX](https://github.com/pcaversaccio/createx) CREATE3 with a salt bound
+to the deployer, so addresses are known before anything is sent, are the same on every chain, and only the
+deployer can take them. The mirror has one address on every L2; each L2 has its own relay on Ethereum.
+
+1. **Freeze the inputs.** `bun script/deploy-config.ts testnet --round <n> --deployer <address>` fetches
+   drand quicknet round `n`, checks its signature, derives the four target points for the Ethereum chain id,
+   predicts every address and writes `deployments/testnet.json` and `../keeper/deployments/testnet.json`.
+   Announce the round in advance and publish the file before deploying; anyone can recompute it.
+2. **Ethereum first:** `DAVY_NETWORK=testnet forge script script/Deploy.s.sol --rpc-url sepolia --account
+   <keystore> --gas-estimate-multiplier 110 --broadcast` deploys the lamp and the relays.
+3. **Then each L2**, same command with that L2's RPC: deploys its mirror.
+
+Each step checks that the deployed address equals the predicted one and reverts in simulation otherwise.
+Reruns skip what exists after checking it matches the file.
+
+| Network | L2 | Delayed Inbox (verified: `bridge().rollup().chainId()`) |
+|---|---|---|
+| Sepolia | Arbitrum Sepolia (421614) | `0xaAe29B0366299461418F5324a79Afc425BE5ae21` |
+| Sepolia | Robinhood Chain testnet (46630) | `0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4` |
+| Ethereum | Arbitrum One (42161) | `0x4Dbd4fc535Ac27206064B68FfCf827b0A60BAB3f` |
+| Ethereum | Robinhood Chain (4663) | `0x1A07cc4BD17E0118BdB54D70990D2158AbAD7a2D` |
+
+**Dry run.** `SEPOLIA_RPC_URL=... forge test --match-contract DeployDryRun` forks Sepolia, Arbitrum Sepolia
+and Robinhood Chain testnet, deploys everything at the predicted addresses through the real CreateX, sends a
+real retryable ticket through each real Inbox, and delivers it to each mirror from the relay's alias. Its
+inputs, `deployments/testnet.dry-run.json`, use a stand-in deployer and a past round.
+
+**Gas.** Measured by sending the transactions on an anvil fork (2026-12-16):
+
+| Transaction | Ethereum mainnet | Sepolia |
+|---|---|---|
+| Lamp | about 2.4 million | 11.5 million |
+| Relay, each | about 0.47 million | 2.7 million |
+| Mirror, each L2 | | about 0.33 million |
+
+Sepolia already prices contract creation several times higher than mainnet does. Under that pricing the
+lamp needs about 12 million gas against the 16,777,216 a transaction may use (EIP-7825), so keep
+`--gas-estimate-multiplier` at 110; the default 130 would exceed the cap and nodes would refuse the
+transaction. `forge test` numbers use the local Prague schedule and are lower.
+
 ## Commands
 
 ```sh
@@ -184,6 +226,7 @@ bun script/drand-vectors.ts          # regenerate test/lamp/DrandVectors.sol (of
 ETH_RPC_URL=... forge test --match-contract ForkTest   # relay against the real Inboxes
 forge lint src -D warnings
 slither .                            # pip install slither-analyzer==0.11.6
+SEPOLIA_RPC_URL=... forge test --match-contract DeployDryRun   # testnet deployment dry run on forks
 halmos --match-contract SymbolicTest --default-bytes-lengths 0,3,4,36,100   # pip install halmos==0.3.3
 ```
 

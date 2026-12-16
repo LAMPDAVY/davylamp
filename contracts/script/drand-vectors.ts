@@ -21,7 +21,7 @@ export const QUICKNET = {
 }
 
 /** Rounds fetched from the drand HTTP API, with the randomness drand reported for each. */
-const ROUNDS: { round: bigint; signature: string; randomness: string }[] = [
+export const ROUNDS: { round: bigint; signature: string; randomness: string }[] = [
   {
     round: 1n,
     signature: 'b55e7cb2d5c613ee0b2e28d6750aabbb78c39dcc96bd9d38c2c2e12198df95571de8e8e402a0cc48871c7089a2b3af4b',
@@ -39,13 +39,13 @@ const ROUNDS: { round: bigint; signature: string; randomness: string }[] = [
   },
 ]
 
-const G1 = bls12_381.G1.Point
+export const G1 = bls12_381.G1.Point
 const G2 = bls12_381.G2.Point
-const sigs = bls12_381.shortSignatures
+export const sigs = bls12_381.shortSignatures
 
 /** EIP-2537 field element: 64 bytes, the 48-byte big-endian value left-padded with zeros. */
 const fp = (v: bigint) => v.toString(16).padStart(128, '0')
-const encG1 = (p: InstanceType<typeof G1>) => {
+export const encG1 = (p: InstanceType<typeof G1>) => {
   const a = p.toAffine()
   return fp(a.x) + fp(a.y)
 }
