@@ -203,7 +203,7 @@ export const TARGETS: Target[] = [
     name: 'Arbitrum One rollup',
     category: 'chain',
     chain: 'ethereum',
-    address: '0x5eF0D09d1E6204141B4d37530808eD19f60FBa35',
+    address: '0x4DCeB440657f21083db8aDd07665f8ddBe1DCfc0',
     roles: [role('proxyAdmin', 'upgrade', eip1967Admin)],
   },
   {
