@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");</script>
   <style>
     :root {
       --lime: #E4E8E3;
@@ -62,19 +63,33 @@
     nav a { color: var(--ink-soft); text-decoration: none; }
     nav a:hover { color: var(--ink); text-decoration: underline; }
 
+    /* The header and hero sit in mine air: a slow gas the lamp lights and the pointer stirs. */
+    body { position: relative; isolation: isolate; }
+    .gas { position: absolute; left: 0; top: 0; z-index: -1; width: 100%; height: var(--gas-h, 100vh); pointer-events: none; opacity: 0; transition: opacity 1.6s ease-out; }
+    .gas.on { opacity: 1; }
+
     /* Hero: the claim beside a lamp that reads the chain. */
     .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 3rem; align-items: center; padding: 4rem 0 4.5rem; }
     h1 { font-size: clamp(3rem, 8vw, 6.4rem); line-height: 0.97; margin: 0 0 1.75rem; max-width: 11ch; }
     .lede { font-size: 1.25rem; line-height: 1.5; margin: 0 0 2rem; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem; }
+    /* Buttons fill like liquid from the point the pointer enters, and lean a little towards it. */
     .button {
+      position: relative; isolation: isolate; overflow: hidden;
       display: inline-block; padding: 0.8rem 1.3rem; border-radius: 4px; font-weight: 700; text-decoration: none;
       border: 2px solid var(--ink);
+      transition: color 0.35s, border-color 0.35s, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    .button.primary { background: var(--ink); color: var(--lime); }
-    .button.primary:hover { background: var(--flame); border-color: var(--flame); color: #fff; }
-    .button.quiet { color: var(--ink); }
-    .button.quiet:hover { background: var(--ink); color: var(--lime); }
+    .button::before {
+      content: ''; position: absolute; z-index: -1; left: var(--x, 50%); top: var(--y, 50%);
+      width: 260%; aspect-ratio: 1; border-radius: 50%; background: var(--fill);
+      transform: translate(-50%, -50%) scale(0); transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .button:hover::before, .button:focus-visible::before { transform: translate(-50%, -50%) scale(1); }
+    .button.primary { background: var(--ink); color: var(--lime); --fill: var(--flame); }
+    .button.primary:hover, .button.primary:focus-visible { border-color: var(--flame); color: #fff; }
+    .button.quiet { color: var(--ink); --fill: var(--ink); }
+    .button.quiet:hover, .button.quiet:focus-visible { color: var(--lime); }
     .status { color: var(--ink-soft); margin: 0; font-size: 0.95rem; }
 
     .lamp { justify-self: end; width: min(100%, 22rem); margin: 0; }
@@ -94,6 +109,22 @@
       80% { transform: scale(0.99, 1.02); }
     }
     @media (prefers-reduced-motion: reduce) { .flame { animation: none; } .flame-size { transition: none; } }
+
+    /* The one load sequence: the lamp lights, then the headline rises word by word and the rest settles. */
+    .motion h1 .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+    .motion h1 .w > span { display: inline-block; animation: rise 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(0.75s + var(--i) * 75ms); }
+    .motion .lede, .motion .actions, .motion .status, .motion .readout { animation: settle 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .motion .lede { animation-delay: 1.35s; }
+    .motion .actions { animation-delay: 1.5s; }
+    .motion .status { animation-delay: 1.65s; }
+    .motion .readout { animation-delay: 1.9s; }
+    @keyframes rise { from { transform: translateY(108%); } }
+    @keyframes settle { from { opacity: 0; transform: translateY(0.75rem); filter: blur(6px); } }
+
+    /* Smooth scrolling (Lenis). */
+    html.lenis, html.lenis body { height: auto; }
+    .lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+    .lenis.lenis-smooth iframe { pointer-events: none; }
 
     .readout { margin: 1.25rem 0 0; border-top: 3px solid var(--brass); padding-top: 0.9rem; }
     .readout .level { font-size: 2.1rem; line-height: 1; margin: 0; }
@@ -155,6 +186,13 @@
       }
     }
     @keyframes descend { from { top: 0; } to { top: calc(100% - 31px); } }
+    /* Each depth mark kindles as it scrolls into the shaft. */
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) {
+        .gauge li[data-rung] .depth, .gauge li[data-rung] .what { animation: kindle linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+      }
+    }
+    @keyframes kindle { from { color: #4E5A66; opacity: 0.55; } }
 
     .steps { counter-reset: step; list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 1.5rem; }
     .steps li { counter-increment: step; display: grid; grid-template-columns: 2.25rem 1fr; gap: 0.75rem; }
@@ -226,6 +264,7 @@
   </style>
 </head>
 <body>
+  <canvas class="gas" aria-hidden="true"></canvas>
   <div class="wrap">
     <header class="top">
       <a class="mark" href="/">Davy</a>
@@ -245,7 +284,7 @@
     <div class="wrap">
       <div class="hero">
         <div>
-          <h1>A safety lamp for elliptic-curve keys</h1>
+          <h1 aria-label="A safety lamp for elliptic-curve keys"><span aria-hidden="true"><span class="w"><span style="--i:0">A</span></span> <span class="w"><span style="--i:1">safety</span></span> <span class="w"><span style="--i:2">lamp</span></span> <span class="w"><span style="--i:3">for</span></span> <span class="w"><span style="--i:4">elliptic-</span></span><span class="w"><span style="--i:5">curve</span></span> <span class="w"><span style="--i:6">keys</span></span></span></h1>
           <p class="lede">Miners carried the Davy lamp because its flame changed before the air turned deadly. Davy does the same for blockchains: it puts bounties on keys of growing size, and when one breaks, every contract that reads the lamp knows quantum attacks have moved closer to the keys that guard real money.</p>
           <div class="actions">
             <a class="button primary" href="/whitepaper">Read the whitepaper</a>
@@ -556,12 +595,15 @@
   </script>
   <script type="module">
     // The hero lamp in 3D. The SVG stays underneath and comes back if WebGL or the module is unavailable.
+    // The lamp hangs from its hook: it turns slowly, swings when pushed, and drifts with scrolling.
+    // Each frame it publishes where its flame is, so the gas behind the hero can be lit from that point.
     import * as THREE from "three";
     import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
     const stage = document.querySelector("#lamp-live .stage");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const BRASS = 0xb08a3a, COAL = 0x1e242b, BLUE = 0x2b54c9, RED = 0xa8322a;
+    const BRASS = 0xb08a3a, COAL = 0x1e242b;
+    const FLAME = { safe: [0x2b54c9, 0x93acf6], tripped: [0xa8322a, 0xf09a90] };
 
     let renderer;
     try {
@@ -581,29 +623,39 @@
       const pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
-      camera.position.set(0, 2.6, 10.2);
-      camera.lookAt(0, 2.05, 0);
+      const CAM_Y = 2.6, LOOK_Y = 2.05;
+      camera.position.set(0, CAM_Y, 10.2);
+      camera.lookAt(0, LOOK_Y, 0);
       scene.add(new THREE.HemisphereLight(0xffffff, 0x8c9a90, 0.6));
       const key = new THREE.DirectionalLight(0xffffff, 1.4);
       key.position.set(3, 6, 5);
       scene.add(key);
+      const rim = new THREE.DirectionalLight(0xbcd0ff, 0.9);
+      rim.position.set(-4, 3, -4);
+      scene.add(rim);
 
-      const brass = new THREE.MeshStandardMaterial({ color: BRASS, metalness: 0.85, roughness: 0.32 });
+      const brass = new THREE.MeshStandardMaterial({ color: BRASS, metalness: 0.9, roughness: 0.28 });
       const coal = new THREE.MeshStandardMaterial({ color: COAL, metalness: 0.5, roughness: 0.55 });
+      // The pivot sits at the hook, so a swing moves the base, as a hanging lamp does.
+      const HOOK_Y = 4.3;
+      const pivot = new THREE.Group();
+      pivot.position.y = HOOK_Y;
       const lamp = new THREE.Group();
+      lamp.position.y = -HOOK_Y;
+      pivot.add(lamp);
       const add = (geo, mat, y, x = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); lamp.add(m); return m; };
 
       // Oil pot and rings.
-      add(new THREE.CylinderGeometry(0.62, 0.55, 1.0, 48), coal, 0.56);
-      add(new THREE.CylinderGeometry(0.7, 0.7, 0.1, 48), brass, 0.05);
-      add(new THREE.CylinderGeometry(0.72, 0.72, 0.14, 48), brass, 1.1);
+      add(new THREE.CylinderGeometry(0.62, 0.55, 1.0, 64), coal, 0.56);
+      add(new THREE.CylinderGeometry(0.7, 0.7, 0.1, 64), brass, 0.05);
+      add(new THREE.CylinderGeometry(0.72, 0.72, 0.14, 64), brass, 1.1);
       // Gauze: a cylinder whose grid is cut out of the surface.
       const grid = document.createElement("canvas");
       grid.width = 256; grid.height = 256;
       const g = grid.getContext("2d");
       g.fillStyle = "#000"; g.fillRect(0, 0, 256, 256);
       g.fillStyle = "#fff";
-      for (let i = 0; i < 256; i += 64) { g.fillRect(i, 0, 14, 256); g.fillRect(0, i, 256, 14); }
+      for (let i = 0; i < 256; i += 64) { g.fillRect(i, 0, 10, 256); g.fillRect(0, i, 256, 10); }
       const gridTex = new THREE.CanvasTexture(grid);
       gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping;
       gridTex.generateMipmaps = false;
@@ -620,66 +672,127 @@
         add(new THREE.CylinderGeometry(0.035, 0.035, 2.12, 12), brass, 2.22, Math.cos(a) * 0.6, Math.sin(a) * 0.6);
       }
       // Top: ring, cap, chimney and hook.
-      add(new THREE.CylinderGeometry(0.64, 0.64, 0.12, 48), brass, 3.32);
-      add(new THREE.CylinderGeometry(0.26, 0.64, 0.42, 48), brass, 3.59);
+      add(new THREE.CylinderGeometry(0.64, 0.64, 0.12, 64), brass, 3.32);
+      add(new THREE.CylinderGeometry(0.26, 0.64, 0.42, 64), brass, 3.59);
       add(new THREE.CylinderGeometry(0.17, 0.2, 0.26, 32), brass, 3.92);
       const hook = add(new THREE.TorusGeometry(0.2, 0.03, 12, 40, Math.PI * 1.5), brass, 4.28);
       hook.rotation.z = -Math.PI / 4;
       // Wick.
       add(new THREE.CylinderGeometry(0.06, 0.07, 0.24, 16), coal, 1.29);
 
-      // Flame: a lathed teardrop with a pale core, a glow sprite and a light that falls on the gauze.
+      // Flame: a lathed teardrop bent by a shader, pale at the root and coloured towards the tip, with
+      // soft edges where it turns away from the camera. Firedamp burns with a blue cap, so blue is right.
       const tear = [];
-      for (let i = 0; i <= 24; i++) {
-        const t = i / 24;
+      for (let i = 0; i <= 32; i++) {
+        const t = i / 32;
         tear.push(new THREE.Vector2(Math.sin(Math.PI * t) * 0.17 * Math.pow(1 - t, 0.55), t * 0.62));
       }
-      const flameMat = new THREE.MeshBasicMaterial({ color: BLUE, transparent: true, opacity: 0.95 });
+      const flameUniforms = {
+        uTime: { value: 0 },
+        uColor: { value: new THREE.Color(FLAME.safe[0]) },
+        uHot: { value: new THREE.Color(FLAME.safe[1]) },
+        uCore: { value: 0 },
+      };
+      const flameMat = new THREE.ShaderMaterial({
+        uniforms: flameUniforms,
+        transparent: true, depthWrite: false,
+        vertexShader: `
+          uniform float uTime;
+          varying float vH; varying vec3 vN; varying vec3 vV;
+          void main() {
+            vec3 p = position;
+            float h = clamp(p.y / 0.62, 0.0, 1.0);
+            vH = h;
+            float bend = h * h;
+            p.x += (sin(uTime * 6.1 + h * 4.0) * 0.022 + sin(uTime * 13.7 + h * 9.0) * 0.010) * bend * 1.6;
+            p.z += cos(uTime * 8.3 + h * 6.0) * 0.016 * bend;
+            p.xz *= 1.0 + sin(uTime * 11.0 - h * 14.0) * 0.07 * h;
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            vV = normalize(-mv.xyz);
+            vN = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: `
+          uniform vec3 uColor; uniform vec3 uHot; uniform float uCore;
+          varying float vH; varying vec3 vN; varying vec3 vV;
+          void main() {
+            float facing = pow(abs(dot(normalize(vN), normalize(vV))), 1.4);
+            vec3 c = mix(uHot, uColor, smoothstep(0.05, 0.6, vH));
+            c = mix(c, vec3(1.0), uCore * facing * (1.0 - vH));
+            float a = facing * (1.0 - smoothstep(0.72, 1.0, vH) * 0.7);
+            gl_FragColor = vec4(c, a);
+          }`,
+      });
       const flame = new THREE.Group();
       flame.position.y = 1.4;
-      flame.add(new THREE.Mesh(new THREE.LatheGeometry(tear, 32), flameMat));
-      const core = new THREE.Mesh(new THREE.LatheGeometry(tear, 24), new THREE.MeshBasicMaterial({ color: 0xe4e8e3, transparent: true, opacity: 0.85 }));
-      core.scale.set(0.45, 0.5, 0.45);
-      core.position.y = 0.04;
+      flame.add(new THREE.Mesh(new THREE.LatheGeometry(tear, 48), flameMat));
+      const coreMat = flameMat.clone();
+      coreMat.uniforms = { uTime: flameUniforms.uTime, uColor: { value: new THREE.Color(0xffffff) }, uHot: { value: new THREE.Color(0xffffff) }, uCore: { value: 1 } };
+      const core = new THREE.Mesh(new THREE.LatheGeometry(tear, 32), coreMat);
+      core.scale.set(0.42, 0.48, 0.42);
+      core.position.y = 0.03;
       flame.add(core);
       const glowCanvas = document.createElement("canvas");
       glowCanvas.width = glowCanvas.height = 128;
       const gg = glowCanvas.getContext("2d");
       const grad = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
       grad.addColorStop(0, "rgba(255,255,255,0.9)");
+      grad.addColorStop(0.35, "rgba(255,255,255,0.35)");
       grad.addColorStop(1, "rgba(255,255,255,0)");
       gg.fillStyle = grad; gg.fillRect(0, 0, 128, 128);
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(glowCanvas), color: BLUE, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false,
-      }));
-      glow.scale.set(1.1, 1.3, 1);
-      glow.position.y = 0.3;
-      flame.add(glow);
+      const glowTex = new THREE.CanvasTexture(glowCanvas);
+      // Additive glow barely shows on a pale page, so the wide halo blends normally and tints the gauze.
+      const sprite = (scale, opacity, additive) => {
+        const m = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, transparent: true, opacity, depthWrite: false, depthTest: false,
+          blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+        }));
+        m.scale.set(scale, scale * 1.2, 1);
+        m.position.y = 0.3;
+        flame.add(m);
+        return m;
+      };
+      const glow = sprite(1.0, 0.55, true), halo = sprite(2.2, 0.3, false);
       lamp.add(flame);
-      const light = new THREE.PointLight(BLUE, 0, 3.2, 1.6);
+      const light = new THREE.PointLight(FLAME.safe[0], 0, 3.4, 1.6);
       light.position.y = 1.7;
       lamp.add(light);
-      scene.add(lamp);
+      scene.add(pivot);
 
       // Threat level from the live read: the flame grows and turns red once any armed rung is broken.
       let level = window.davyLevel ?? 0;
       const applyLevel = () => {
-        const c = level > 0 ? RED : BLUE;
-        flameMat.color.setHex(c); glow.material.color.setHex(c); light.color.setHex(c);
+        const [base, hot] = level > 0 ? FLAME.tripped : FLAME.safe;
+        flameUniforms.uColor.value.setHex(base); flameUniforms.uHot.value.setHex(hot);
+        glow.material.color.setHex(base); halo.material.color.setHex(base); light.color.setHex(base);
       };
       applyLevel();
       addEventListener("davy:level", (e) => { level = e.detail; applyLevel(); });
 
-      // Drag or point to turn the lamp; it otherwise turns slowly on its own.
-      let spin = 0.5, tiltTarget = 0, tilt = 0, dragging = false, lastX = 0, push = 0;
+      // Drag to turn the lamp; a push, or the pointer brushing past, sets it swinging.
+      let spin = 0.5, spinVel = 0, tiltTarget = 0, tilt = 0, dragging = false, lastX = 0;
+      let swing = 0, swingVel = 0, lastPX = null, lastPT = 0;
       canvas.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
-      canvas.addEventListener("pointerup", () => { dragging = false; canvas.style.cursor = ""; });
+      const release = () => { dragging = false; canvas.style.cursor = ""; };
+      canvas.addEventListener("pointerup", release);
+      canvas.addEventListener("pointercancel", release);
       canvas.addEventListener("pointermove", (e) => {
-        const r = canvas.getBoundingClientRect();
-        tiltTarget = ((e.clientY - r.top) / r.height - 0.5) * 0.25;
-        if (dragging) { push = (e.clientX - lastX) * 0.012; spin += push; lastX = e.clientX; }
+        if (!dragging) return;
+        const d = (e.clientX - lastX) * 0.012;
+        spin += d; spinVel = d * 60; lastX = e.clientX;
+        swingVel += d * 0.9;
       });
-      canvas.addEventListener("pointerleave", () => { tiltTarget = 0; });
+      addEventListener("pointermove", (e) => {
+        const r = stage.getBoundingClientRect();
+        const near = e.clientX > r.left - r.width * 0.4 && e.clientX < r.right + r.width * 0.4 && e.clientY > r.top && e.clientY < r.bottom;
+        tiltTarget = near ? ((e.clientY - r.top) / r.height - 0.5) * 0.22 : 0;
+        const t = performance.now();
+        if (near && lastPX !== null && !dragging && !still) {
+          const v = (e.clientX - lastPX) / Math.max(8, t - lastPT);
+          swingVel += Math.max(-0.4, Math.min(0.4, v)) * 0.05;
+        }
+        lastPX = e.clientX; lastPT = t;
+      }, { passive: true });
 
       const resize = () => {
         const w = stage.clientWidth, h = stage.clientHeight;
@@ -693,6 +806,19 @@
       let visible = true;
       new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
 
+      const flamePos = new THREE.Vector3();
+      const publishFlame = (lit) => {
+        flame.getWorldPosition(flamePos);
+        flamePos.y += 0.25;
+        flamePos.project(camera);
+        const r = canvas.getBoundingClientRect();
+        window.davyFlame = {
+          x: r.left + ((flamePos.x + 1) / 2) * r.width + scrollX,
+          y: r.top + ((1 - flamePos.y) / 2) * r.height + scrollY,
+          lit, level,
+        };
+      };
+
       const start = performance.now();
       let last = start;
       const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
@@ -701,21 +827,234 @@
         if (!visible) { last = now; return; }
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
+        const t = now / 1000;
         // Ignition: the flame rises from the wick over the first second and a half.
         const lit = still ? 1 : ease((now - start - 300) / 1500);
         const grow = 1 + level * 0.32;
-        const flick = still ? 1 : 1 + Math.sin(now / 170) * 0.03 + Math.sin(now / 53) * 0.015;
-        flame.scale.set(lit * (2 - flick), lit * grow * flick, lit * (2 - flick));
-        light.intensity = lit * (2.2 + level * 0.8) * flick;
-        glow.material.opacity = 0.5 * lit;
-        if (!still && !dragging) spin += dt * 0.32;
-        tilt += (tiltTarget - tilt) * 0.08;
-        lamp.rotation.y = spin;
-        lamp.rotation.x = tilt;
+        const flick = still ? 1 : 1 + Math.sin(t * 5.9) * 0.03 + Math.sin(t * 18.9) * 0.015 + Math.sin(t * 2.3) * 0.02;
+        const FS = 1.4;
+        flame.scale.set(FS * lit * (2 - flick), FS * lit * grow * flick, FS * lit * (2 - flick));
+        flameUniforms.uTime.value = still ? 0 : t;
+        light.intensity = lit * (2.4 + level * 0.8) * flick;
+        glow.material.opacity = 0.55 * lit * flick;
+        halo.material.opacity = 0.3 * lit;
+
+        if (!still) {
+          // A damped pendulum about the hook.
+          swingVel += (-9.0 * Math.sin(swing) - 1.1 * swingVel) * dt;
+          swing = Math.max(-0.16, Math.min(0.16, swing + swingVel * dt));
+          // Spin keeps a little momentum after a drag, then settles back to the slow idle turn.
+          if (!dragging) { spinVel += (0.32 - spinVel) * Math.min(1, dt * 1.5); spin += spinVel * dt; }
+        }
+        tilt += (tiltTarget - tilt) * 0.06;
+        // Scrolling past the hero turns the lamp and lifts the camera a little.
+        const scrolled = still ? 0 : Math.min(1, scrollY / Math.max(1, stage.offsetTop + stage.offsetHeight));
+        pivot.rotation.z = swing;
+        pivot.rotation.x = tilt;
+        pivot.position.y = HOOK_Y + (still ? 0 : Math.sin(t * 0.9) * 0.035);
+        lamp.rotation.y = spin + scrolled * 1.6;
+        camera.position.y = CAM_Y + scrolled * 0.9;
+        camera.lookAt(0, LOOK_Y + scrolled * 0.35, 0);
         renderer.render(scene, camera);
+        publishFlame(lit);
       };
       requestAnimationFrame(frame);
       stage.classList.add("is-3d");
+    }
+  </script>
+  <script type="module">
+    // Mine air behind the header and hero: slow domain-warped gas, drifting upwards, lit by the lamp's
+    // flame and stirred by the pointer. Plain WebGL so it does not wait for three. Without WebGL the
+    // page keeps its flat background; with reduced motion it draws one still frame.
+    const canvas = document.querySelector(".gas");
+    const hero = document.querySelector(".hero");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const gl = canvas.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: "low-power" });
+    if (gl) {
+      const vs = `attribute vec2 a; varying vec2 vUv; void main() { vUv = a * 0.5 + 0.5; gl_Position = vec4(a, 0.0, 1.0); }`;
+      const fs = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform vec2 uRes; uniform float uTime; uniform vec2 uLight; uniform float uLit;
+        uniform vec2 uPtr; uniform float uStir; uniform vec3 uFlame; uniform vec3 uFlameLit;
+        float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+        }
+        float fbm(vec2 p) {
+          float v = 0.0, a = 0.5;
+          mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+          for (int i = 0; i < 5; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
+          return v;
+        }
+        void main() {
+          float asp = uRes.x / uRes.y;
+          vec2 p0 = vec2(vUv.x * asp, vUv.y) * 2.0;
+          // The pointer twists the gas around itself; the twist fades as the pointer slows.
+          vec2 ptr = vec2(uPtr.x * asp, uPtr.y) * 2.0;
+          vec2 d = p0 - ptr;
+          float sw = uStir * exp(-dot(d, d) * 2.2);
+          vec2 p = ptr + mat2(cos(sw), -sin(sw), sin(sw), cos(sw)) * d;
+          float t = uTime * 0.04;
+          p.y -= t * 0.6;
+          vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, 1.3) - t));
+          vec2 r = vec2(fbm(p + 3.2 * q + vec2(1.7, 9.2) + t * 1.4), fbm(p + 3.2 * q + vec2(8.3, 2.8) - t));
+          float f = fbm(p + 2.8 * r);
+
+          vec3 base = vec3(0.894, 0.910, 0.890);
+          vec3 deep = vec3(0.800, 0.835, 0.812);
+          vec3 col = mix(base, deep, smoothstep(0.38, 0.86, f));
+          col = mix(col, vec3(0.70, 0.745, 0.735), smoothstep(0.55, 1.05, length(r)) * smoothstep(0.45, 0.8, f) * 0.45);
+
+          // Light from the flame, stronger where the gas is dense.
+          vec2 lp = vec2(uLight.x * asp, uLight.y) * 2.0;
+          float ld = length(p0 - lp);
+          float halo = uLit * exp(-ld * 1.5);
+          float glow = uLit * exp(-ld * ld * 5.0);
+          col = mix(col, uFlameLit, clamp(halo * (0.25 + f * 0.55), 0.0, 1.0));
+          col = mix(col, uFlame, clamp(glow * f * 0.35, 0.0, 1.0));
+
+          // Fade into the plain page at the bottom edge, and dither against banding.
+          col = mix(base, col, smoothstep(0.0, 0.3, vUv.y));
+          col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0;
+          gl_FragColor = vec4(col, 1.0);
+        }`;
+      const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        gl.useProgram(prog);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const aLoc = gl.getAttribLocation(prog, "a");
+        gl.enableVertexAttribArray(aLoc);
+        gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
+        const U = {};
+        for (const n of ["uRes", "uTime", "uLight", "uLit", "uPtr", "uStir", "uFlame", "uFlameLit"]) U[n] = gl.getUniformLocation(prog, n);
+        const COLORS = { safe: [[0.169, 0.329, 0.788], [0.576, 0.675, 0.965]], tripped: [[0.659, 0.196, 0.165], [0.941, 0.604, 0.565]] };
+
+        // The gas is soft, so it renders at half the CSS resolution and the browser scales it up.
+        const SCALE = 0.5;
+        let w = 1, h = 1;
+        const resize = () => {
+          const rect = hero.getBoundingClientRect();
+          const height = Math.ceil(rect.bottom + scrollY);
+          document.body.style.setProperty("--gas-h", height + "px");
+          w = Math.max(1, Math.round(document.documentElement.clientWidth * SCALE));
+          h = Math.max(1, Math.round(height * SCALE));
+          canvas.width = w; canvas.height = h;
+          gl.viewport(0, 0, w, h);
+          if (still) draw(performance.now());
+        };
+
+        let ptr = [0.5, 0.5], ptrTarget = [0.5, 0.5], stir = 0, stirTarget = 0, lastMove = null;
+        addEventListener("pointermove", (e) => {
+          const H = h / SCALE, W = w / SCALE;
+          const x = e.clientX / W, y = 1 - (e.clientY + scrollY) / H;
+          if (lastMove) {
+            const dx = e.clientX - lastMove[0], dy = e.clientY - lastMove[1];
+            stirTarget = Math.max(-2.2, Math.min(2.2, stirTarget + (dx - dy) * 0.004));
+          }
+          lastMove = [e.clientX, e.clientY];
+          ptrTarget = [x, y];
+        }, { passive: true });
+
+        const start = performance.now();
+        const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+        const draw = (now) => {
+          const f = window.davyFlame;
+          const H = h / SCALE, W = w / SCALE;
+          let lx = 0.78, ly = 0.55;
+          if (f) { lx = f.x / W; ly = 1 - f.y / H; }
+          else {
+            const r = document.querySelector("#lamp-live .stage").getBoundingClientRect();
+            lx = (r.left + r.width / 2) / W; ly = 1 - (r.top + scrollY + r.height * 0.62) / H;
+          }
+          const lit = still ? 1 : (f ? f.lit : ease((now - start - 300) / 1500));
+          const [flame, flameLit] = (f && f.level > 0) || (window.davyLevel ?? 0) > 0 ? COLORS.tripped : COLORS.safe;
+          gl.uniform2f(U.uRes, w, h);
+          gl.uniform1f(U.uTime, still ? 40 : (now - start) / 1000 + 40);
+          gl.uniform2f(U.uLight, lx, ly);
+          gl.uniform1f(U.uLit, lit);
+          gl.uniform2f(U.uPtr, ptr[0], ptr[1]);
+          gl.uniform1f(U.uStir, stir);
+          gl.uniform3fv(U.uFlame, flame);
+          gl.uniform3fv(U.uFlameLit, flameLit);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+
+        new ResizeObserver(resize).observe(hero);
+        addEventListener("resize", resize);
+        resize();
+        let visible = true;
+        new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
+        if (still) {
+          addEventListener("davy:level", () => draw(performance.now()));
+        } else {
+          const frame = (now) => {
+            requestAnimationFrame(frame);
+            if (!visible || document.hidden) return;
+            // Inertia: the pointer's influence trails it, and the twist relaxes back to calm.
+            ptr[0] += (ptrTarget[0] - ptr[0]) * 0.05;
+            ptr[1] += (ptrTarget[1] - ptr[1]) * 0.05;
+            stirTarget *= 0.965;
+            stir += (stirTarget - stir) * 0.06;
+            draw(now);
+          };
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(() => canvas.classList.add("on"));
+      }
+    }
+  </script>
+  <script type="module">
+    // Smooth scrolling, the buttons' liquid fill, and the scan figures counting up once. All skipped
+    // for readers who ask for less motion; Lenis is optional and the page scrolls natively without it.
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    for (const b of document.querySelectorAll(".button")) {
+      const place = (e) => {
+        const r = b.getBoundingClientRect();
+        b.style.setProperty("--x", `${e.clientX - r.left}px`);
+        b.style.setProperty("--y", `${e.clientY - r.top}px`);
+      };
+      b.addEventListener("pointerenter", place);
+      b.addEventListener("pointerleave", (e) => { place(e); b.style.transform = ""; });
+      if (!still) {
+        b.addEventListener("pointermove", (e) => {
+          const r = b.getBoundingClientRect();
+          const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+          b.style.transform = `translate(${dx * 0.12}px, ${dy * 0.2}px)`;
+        });
+      }
+    }
+
+    if (!still) {
+      const figures = [...document.querySelectorAll(".figures dt")];
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          io.unobserve(e.target);
+          const el = e.target, to = Number(el.textContent), t0 = performance.now(), dur = 1400;
+          const step = (now) => {
+            const k = Math.min(1, (now - t0) / dur);
+            el.textContent = String(Math.round(to * (1 - Math.pow(2, -10 * k))));
+            if (k < 1) requestAnimationFrame(step); else el.textContent = String(to);
+          };
+          requestAnimationFrame(step);
+        }
+      }, { threshold: 0.6 });
+      for (const f of figures) if (Number.isFinite(Number(f.textContent))) io.observe(f);
+
+      try {
+        const { default: Lenis } = await import("https://cdn.jsdelivr.net/npm/lenis@1.3.31/dist/lenis.mjs");
+        new Lenis({ lerp: 0.085, wheelMultiplier: 0.95, anchors: { offset: -16 }, autoRaf: true });
+      } catch {
+        // Native scrolling stays.
+      }
     }
   </script>
 </body>
