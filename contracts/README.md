@@ -19,14 +19,20 @@ not deployed. Still to come: the relay keeper and the OP Stack mirror for Base.
 | `src/guard/DavyGuard.sol` | Base contract for integrators: `whenThreatBelow`, `whenThreatAtLeast`, freshness |
 | `src/integrations/safe/DavySafeGuard.sol` | Safe transaction guard: at threat level 1, owner-signed transactions may only queue into a timelock |
 | `src/examples/GuardedVault.sol` | Example only: a vault that switches to a hash-based exit when the lamp trips |
+| `src/training/DavyTrainingGround.sol` | Solvable rungs from 16 to 96 bits for testing tools; no bounty and no effect on any level |
 | `src/lib/PointDerivation.sol` | Checks that each target point is derived from the public beacon |
 | `src/lib/DrandQuicknet.sol` | Verifies a drand quicknet round on-chain (EIP-2537) and returns its randomness |
 | `src/verifiers/` | `KoblitzMul` (a = 0 curves in Solidity) and `Secp256k1Ecrecover` |
 | `script/derive-points.ts` | Independent TypeScript derivation of the target points |
+| `script/gen-training-curves.ts` | The training curves, fixed by a public rule, and `test/training/TrainingVectors.sol` |
+| `script/training-config.ts`, `script/DeployTraining.s.sol` | Freeze and deploy the training ground |
+| `script/training-claim.ts` | Read the training ground, print the solver command for a rung, claim a rung |
+| `../solver/` | Reference solver for training rungs: parallel Pollard rho in Rust |
 | `../verifier/` | Third derivation, in Rust, with its own BLS library and square roots; checked in CI |
 | `script/drand-vectors.ts` | drand test vectors checked with @noble/curves |
 | `script/gen_bench_vectors.py` | Curve parameter checks and benchmark vectors |
 | `test/lamp/` | Unit, derivation and invariant tests of the lamp |
+| `test/training/` | Training ground tests: order and size checks, claims, derivation |
 | `test/guard/` | Guard and example vault tests |
 | `test/integrations/` | Safe guard tests on Safe v1.4.1 built from source, and on the canonical deployment by fork |
 | `test/relay/` | Relay and mirror tests, plus an optional fork test against the real Inboxes |
@@ -96,6 +102,55 @@ deployer supplies `(i, x, y)`; the constructor checks the curve equation, the pa
 earlier candidate failed, using Euler's criterion through the modexp precompile. It never takes a square
 root itself. `script/derive-points.ts` computes the same points independently, and CI fails if its output
 and the Solidity check ever disagree.
+
+## The training ground
+
+`DavyTrainingGround` holds the solvable rungs of the ladder: eleven curves from 16 to 96 bits, a public
+exercise for anyone testing a discrete-log tool, with a leaderboard read from `RungSolved` events. It is a
+separate contract on purpose. The lamp keeps only its Warning and Armed tiers, so a training claim cannot
+raise any level by construction, and the training ground rejects any curve above 96 bits, below the lamp's
+Warning tier.
+
+| Rung | Bits | Work for rho (group operations) | With `davy-solve` on a laptop |
+|---|---|---|---|
+| 0 to 3 | 16, 24, 32, 40 | up to 2^20 | instant |
+| 4 | 48 | 2^24 | under a second |
+| 5 | 56 | 2^28 | about 20 seconds |
+| 6 | 64 | 2^32 | minutes |
+| 7 to 10 | 72, 80, 88, 96 | 2^36 to 2^48 | beyond the reference solver; bring your own |
+
+**Curves, by rule.** `script/gen-training-curves.ts` takes, for each size, the largest prime p below 2^b with
+p = 7 (mod 12), and the smallest c >= 1 for which y^2 = x^3 + c has a prime order n that is not p and has an
+embedding degree above 20; G is the point with the smallest x and an even y. The group order comes from
+complex multiplication (these curves have j = 0, so the six possible orders follow from p = x^2 + 3y^2), which
+is instant at any size. Nobody chooses a curve, so nobody can plant a weak one.
+
+**Targets, from the beacon.** Each target point is derived as for the lamp, under the tag
+`davy.training.point.v1`, from a drand round the constructor verifies, and checked by `PointDerivation`.
+
+**Checks in the constructor.** Points on the curve, `bits` equal to the size of p and at most 96, n inside the
+Hasse interval around p + 1 (so it is the whole group order and cannot be shrunk to make a rung easier or
+grown so the true key is refused), n * G and n * Q at infinity, and n != p. That n is prime and the embedding
+degree is large are checked by the generator and, independently, by `davy-verify check-training`.
+
+**Claims.** The same sender-bound commit-reveal as the lamp: commit to
+`keccak256(abi.encode(chainId, ground, rungId, k, solver, salt))`, reveal at least one block later and within
+about seven days. A copied commitment or a key read from the mempool is useless to anyone but the solver.
+
+**Storage.** Each rung takes four storage slots (values are below 2^97). Sepolia prices a new slot at about
+111,000 gas and code at about 1,540 gas a byte, so the deployment there is about 14.4 million gas; on
+mainnet pricing it is about 2 million.
+
+Solve and claim a rung:
+
+```sh
+bun script/training-claim.ts status
+bun script/training-claim.ts params 4           # prints a davy-solve command
+cargo run --release --manifest-path ../solver/Cargo.toml -- --p 0x... --n 0x... ...
+TRAINING_PRIVATE_KEY=0x... bun script/training-claim.ts claim 4 <key>
+```
+
+`claim` checks the key locally first, so a wrong key costs no gas.
 
 ## Gas
 
@@ -214,6 +269,11 @@ lamp needs about 12 million gas against the 16,777,216 a transaction may use (EI
 `--gas-estimate-multiplier` at 110; the default 130 would exceed the cap and nodes would refuse the
 transaction. `forge test` numbers use the local Prague schedule and are lower.
 
+**Training ground.** `bun script/training-config.ts testnet --round <n> --deployer <address>` writes
+`deployments/training.testnet.json`; `DAVY_NETWORK=testnet forge script script/DeployTraining.s.sol --rpc-url
+sepolia --account <keystore> --gas-estimate-multiplier 110 --broadcast` deploys it at the predicted address.
+Check the file with `davy-verify derive-training <round> <signature> 11155111 script/training-curves.json`.
+
 ## Commands
 
 ```sh
@@ -223,6 +283,7 @@ FOUNDRY_PROFILE=ci forge test        # heavier fuzz and invariant runs
 bun script/derive-points.ts --test   # regenerate test/lamp/DerivedPoints.sol
 bun script/derive-points.ts <beacon> <chain-id>   # points for a deployment, as JSON
 bun script/drand-vectors.ts          # regenerate test/lamp/DrandVectors.sol (offline)
+bun script/gen-training-curves.ts --test   # regenerate the training curves and test/training/TrainingVectors.sol
 ETH_RPC_URL=... forge test --match-contract ForkTest   # relay against the real Inboxes
 forge lint src -D warnings
 slither .                            # pip install slither-analyzer==0.11.6

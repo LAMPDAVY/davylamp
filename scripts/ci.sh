@@ -30,6 +30,9 @@ forge fmt test/lamp/DrandVectors.sol
 git diff --exit-code test/lamp/DrandVectors.sol
 forge fmt test/lamp/DerivedPoints.sol
 git diff --exit-code test/lamp/DerivedPoints.sol
+bun script/gen-training-curves.ts --test > /dev/null
+forge fmt test/training/TrainingVectors.sol
+git diff --exit-code script/training-curves.json test/training/TrainingVectors.sol
 
 echo "== slither"
 SLITHER="$(command -v slither || echo "$HOME/.venvs/slither/bin/slither")"
@@ -53,7 +56,10 @@ export PATH="$HOME/.cargo/bin:$PATH"
 if command -v cargo > /dev/null; then
   (cd verifier && cargo fmt --check && cargo clippy --release --all-targets --locked -q -- -D warnings \
     && cargo test --release --locked -q > /dev/null \
-    && cargo run --release --locked -q -- check-test ../contracts/test/lamp/DrandVectors.sol ../contracts/test/lamp/DerivedPoints.sol)
+    && cargo run --release --locked -q -- check-test ../contracts/test/lamp/DrandVectors.sol ../contracts/test/lamp/DerivedPoints.sol \
+    && cargo run --release --locked -q -- check-training ../contracts/test/lamp/DrandVectors.sol ../contracts/test/training/TrainingVectors.sol)
+  (cd solver && cargo fmt --check && cargo clippy --release --all-targets --locked -q -- -D warnings \
+    && cargo test --release --locked -q > /dev/null)
 else
   echo "cargo not installed locally; CI runs the verifier"
 fi

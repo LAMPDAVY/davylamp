@@ -16,7 +16,8 @@ The design is described in the whitepaper, [`site/public/whitepaper.html`](site/
 | `contracts/` | Foundry project: the lamp, drand verification, L2 relay and mirror, integrator guard |
 | `index/` | Davy Index scanner (TypeScript, viem) |
 | `keeper/` | Relay keeper: Cloudflare Worker cron, Telegram bot and a public relay script |
-| `verifier/` | Independent Rust check of the beacon and target points |
+| `verifier/` | Independent Rust check of the beacon, the target points and the training curves |
+| `solver/` | Reference solver for the training ground's rungs (Pollard rho, Rust, no dependencies) |
 | `site/` | Cloudflare Worker serving the landing page and whitepaper |
 | `scripts/ci.sh` | Runs the CI checks locally |
 
