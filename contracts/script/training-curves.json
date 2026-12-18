@@ -1,0 +1,101 @@
+[
+  {
+    "name": "Train16",
+    "bits": 16,
+    "p": "0xff8b",
+    "n": "0xfd99",
+    "b": "0x3",
+    "gx": "0x1",
+    "gy": "0x2"
+  },
+  {
+    "name": "Train24",
+    "bits": 24,
+    "p": "0xffff07",
+    "n": "0x10018db",
+    "b": "0x3",
+    "gx": "0x1",
+    "gy": "0x2"
+  },
+  {
+    "name": "Train32",
+    "bits": 32,
+    "p": "0xfffffd3f",
+    "n": "0x100008949",
+    "b": "0x3",
+    "gx": "0x1",
+    "gy": "0x2"
+  },
+  {
+    "name": "Train40",
+    "bits": 40,
+    "p": "0xfffffffceb",
+    "n": "0xffffe1babb",
+    "b": "0xb",
+    "gx": "0x3",
+    "gy": "0x3d6e3521f0"
+  },
+  {
+    "name": "Train48",
+    "bits": 48,
+    "p": "0xfffffffffdff",
+    "n": "0xffffff587827",
+    "b": "0x5",
+    "gx": "0x3",
+    "gy": "0xbd9a2b3f1efe"
+  },
+  {
+    "name": "Train56",
+    "bits": 56,
+    "p": "0xffffffffffffa3",
+    "n": "0xffffffeda54b13",
+    "b": "0x3",
+    "gx": "0x1",
+    "gy": "0x2"
+  },
+  {
+    "name": "Train64",
+    "bits": 64,
+    "p": "0xfffffffffffffe3b",
+    "n": "0xfffffffe47b84085",
+    "b": "0x2",
+    "gx": "0x2",
+    "gy": "0xeaf2eac73fa0334e"
+  },
+  {
+    "name": "Train72",
+    "bits": 72,
+    "p": "0xfffffffffffffffbfb",
+    "n": "0xfffffffff43454dea1",
+    "b": "0x5",
+    "gx": "0x1",
+    "gy": "0x30725b0b3d347ca34"
+  },
+  {
+    "name": "Train80",
+    "bits": 80,
+    "p": "0xffffffffffffffffdf27",
+    "n": "0xfffffffffe108e203901",
+    "b": "0xd",
+    "gx": "0x2",
+    "gy": "0xd1bf24f5f2125e9b697a"
+  },
+  {
+    "name": "Train88",
+    "bits": 88,
+    "p": "0xfffffffffffffffffff6df",
+    "n": "0x100000000001d37473536f5",
+    "b": "0xd",
+    "gx": "0x1",
+    "gy": "0xe353d64edcb4cf9798ae08"
+  },
+  {
+    "name": "Train96",
+    "bits": 96,
+    "p": "0xffffffffffffffffffffff43",
+    "n": "0xffffffffffff40f182d62d0f",
+    "b": "0x2",
+    "gx": "0x2",
+    "gy": "0x6f7e1ac8fde36d5ee0f4b71e"
+  }
+]
