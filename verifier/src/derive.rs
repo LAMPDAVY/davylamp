@@ -30,8 +30,17 @@ fn word(v: u64) -> [u8; 32] {
     w
 }
 
+pub const LAMP_DOMAIN: &[u8] = b"davy.lamp.point.v1";
+pub const TRAINING_DOMAIN: &[u8] = b"davy.training.point.v1";
+
+/// The lamp's seed.
 pub fn seed(beacon: &[u8; 32], chain_id: u64, rung_id: u8) -> [u8; 32] {
-    let domain = keccak(&[b"davy.lamp.point.v1"]);
+    seed_in(LAMP_DOMAIN, beacon, chain_id, rung_id)
+}
+
+/// seed = keccak256(abi.encode(keccak256(tag), chainId, rungId, beacon)), for a given domain tag.
+pub fn seed_in(tag: &[u8], beacon: &[u8; 32], chain_id: u64, rung_id: u8) -> [u8; 32] {
+    let domain = keccak(&[tag]);
     keccak(&[&domain, &word(chain_id), &word(rung_id as u64), beacon])
 }
 

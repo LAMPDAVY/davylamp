@@ -3,6 +3,7 @@ pub mod curves;
 pub mod derive;
 pub mod field;
 pub mod solidity;
+pub mod training;
 
 use num_bigint::BigUint;
 

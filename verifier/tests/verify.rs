@@ -89,3 +89,54 @@ fn miller_rabin_rejects_composites() {
     assert!(!probably_prime(&(BigUint::from(1u8) << 127u32)));
     assert!(probably_prime(&((BigUint::from(1u8) << 127u32) - 1u8)));
 }
+
+mod training {
+    use davy_verify::curves::Curve;
+    use davy_verify::training::{check_training_curve, parse_curves_json};
+    use num_bigint::BigUint;
+
+    fn curves() -> Vec<Curve> {
+        let json = std::fs::read_to_string("../contracts/script/training-curves.json").unwrap();
+        parse_curves_json(&json).unwrap()
+    }
+
+    #[test]
+    fn every_published_training_curve_is_sound() {
+        let cs = curves();
+        assert_eq!(cs.len(), 11);
+        for c in &cs {
+            check_training_curve(c).unwrap();
+        }
+        assert_eq!(cs.first().unwrap().bits, 16);
+        assert_eq!(cs.last().unwrap().bits, 96);
+    }
+
+    #[test]
+    fn a_wrong_order_is_rejected() {
+        for bump in [2u8, 4u8] {
+            let mut c = curves().remove(4);
+            c.n += BigUint::from(bump);
+            assert!(check_training_curve(&c).is_err());
+        }
+        let mut half = curves().remove(4);
+        half.n >>= 1u32;
+        assert!(check_training_curve(&half).is_err());
+    }
+
+    #[test]
+    fn an_anomalous_order_is_rejected() {
+        let mut c = curves().remove(2);
+        c.n = c.p.clone();
+        assert!(check_training_curve(&c).is_err());
+    }
+
+    #[test]
+    fn a_wrong_size_or_generator_is_rejected() {
+        let mut c = curves().remove(3);
+        c.bits = 48;
+        assert!(check_training_curve(&c).is_err());
+        let mut g = curves().remove(3);
+        g.gy += 1u8;
+        assert!(check_training_curve(&g).is_err());
+    }
+}
