@@ -1,19 +1,7 @@
-import {
-  createPublicClient,
-  createWalletClient,
-  http,
-  type Account,
-  type Address,
-  type Hex,
-  type PublicClient,
-} from "viem";
+import { createWalletClient, type Account, type Address, type Hex, type PublicClient, type Transport } from "viem";
 import { inboxAbi, mirrorAbi, relayAbi, signalAbi } from "./abi";
 import type { Policy, Target } from "./config";
 import { fees, type Fees, type LampState, type MirrorState, type RecentRelay } from "./decide";
-
-export function client(url: string): PublicClient {
-  return createPublicClient({ transport: http(url, { retryCount: 1, timeout: 8_000 }) });
-}
 
 export async function readLamp(l1: PublicClient, lamp: Address): Promise<LampState> {
   const [threat, warning, lastChange] = await Promise.all([
@@ -96,12 +84,12 @@ export async function quote(l1: PublicClient, l2: PublicClient, target: Target, 
 /** Sends the relay transaction on Ethereum and waits for it to be mined. */
 export async function sendRelay(
   l1: PublicClient,
-  l1Url: string,
+  l1Transport: Transport,
   account: Account,
   target: Target,
   f: Fees,
 ): Promise<{ hash: Hex; status: "success" | "reverted" }> {
-  const wallet = createWalletClient({ account, transport: http(l1Url) });
+  const wallet = createWalletClient({ account, transport: l1Transport });
   const { request } = await l1.simulateContract({
     account,
     address: target.relay,

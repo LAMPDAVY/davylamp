@@ -70,8 +70,8 @@ async function pass(mode: "auto" | "manual" | "status" = "auto"): Promise<Target
   const env: KeeperEnv = {
     deployment,
     policy: defaultPolicy,
-    l1Url: url,
-    rpc: { L2_RPC_URL: url },
+    l1Urls: [url],
+    rpc: { L2_RPC_URL: [url] },
     account: keeper,
     // Chain time, which the test moves forward.
     now: () => t,

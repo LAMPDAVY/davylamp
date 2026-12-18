@@ -29,22 +29,30 @@ A failure on one mirror is reported and does not stop the others.
 | `/relay` | admins (`TELEGRAM_ADMIN_IDS`) | Relay to every mirror now, except where a relay is already on its way |
 | `/help` | anyone | What the bot does |
 
-The cron posts to `TELEGRAM_ALERT_CHAT_ID`: every relay sent (a level change is called out), errors at
-most hourly, and a low keeper balance (under 0.005 ETH) every six hours. The webhook accepts only calls
+The cron posts to `TELEGRAM_ALERT_CHAT_ID`: every relay sent (a level change is called out); errors and
+stale copies at most hourly; and every six hours a low keeper balance (under 0.005 ETH) or RPC endpoints that
+are down. A copy is stale when it has gone eight days (the weekly heartbeat plus a day) without an update:
+relays are not landing, and integrators that require a fresh copy are blocked. The webhook accepts only calls
 that carry `TELEGRAM_WEBHOOK_SECRET`, compared in constant time. `GET /status` returns the same status as
 JSON, cached for a minute.
 
 ## Configuration
 
 `deployments/testnet.json` and `deployments/mainnet.json` list the lamp and the mirrors; `NETWORK`
-chooses one. Every RPC's chain id is checked before use, so a wrong URL fails instead of relaying on the
-wrong network. The files stay empty until the contracts are deployed (deployment scripts fill them).
+chooses one.
+
+**RPC endpoints.** Every RPC variable may hold several comma-separated URLs. Yours come first, then the
+public endpoints listed in `src/rpc.ts` (two or three per chain), so one provider going down does not stop
+the keeper; on 2026-12-18 both of Robinhood Chain's own RPCs stopped answering and the keeper carried on
+through the others. On every pass the keeper checks each endpoint's chain id in parallel, reads through the
+ones that pass, in order, and reports the others by host with the reason (`timed out`, `did not answer`,
+`serves chain 5`). Errors and status never show full URLs, only hosts, because paths often carry API keys. The files stay empty until the contracts are deployed (deployment scripts fill them).
 
 | Name | Kind | Purpose |
 |---|---|---|
 | `NETWORK` | var | `testnet` or `mainnet` |
-| `L1_RPC_URL` | var or secret | Ethereum or Sepolia RPC; falls back to `ETH_RPC_URL` or `SEPOLIA_RPC_URL`, then a public endpoint |
-| one per mirror, named by its `rpcEnv` | var or secret | L2 RPC, for example `ARBITRUM_RPC_URL`; public endpoint if unset |
+| `L1_RPC_URL` | var or secret | Ethereum or Sepolia RPCs, comma-separated; tried before `ETH_RPC_URL` or `SEPOLIA_RPC_URL`, then the public endpoints |
+| one per mirror, named by its `rpcEnv` | var or secret | L2 RPCs, for example `ARBITRUM_RPC_URL`, comma-separated; the public endpoints follow |
 | `KEEPER_PRIVATE_KEY` | secret | Hot wallet that pays relay fees. Hold only gas money in it. Without it the keeper is read-only |
 | `TELEGRAM_BOT_TOKEN` | secret | From BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | secret | Random string, `A-Z a-z 0-9 _ -` |

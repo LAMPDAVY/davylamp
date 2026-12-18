@@ -1,5 +1,6 @@
 import type { Account, PublicClient } from "viem";
-import { client, latestRelay, quote, readLamp, readMirror, sendRelay } from "./chain";
+import { latestRelay, quote, readLamp, readMirror, sendRelay } from "./chain";
+import { connect, errorText, type Connection } from "./rpc";
 import type { Deployment, Policy, Target } from "./config";
 import { behind, decide, type Decision, type Fees, type LampState, type MirrorState } from "./decide";
 
@@ -7,9 +8,10 @@ import { behind, decide, type Decision, type Fees, type LampState, type MirrorSt
 export interface KeeperEnv {
   deployment: Deployment;
   policy: Policy;
-  l1Url: string;
-  /** RPC URLs by environment variable name, for the targets' `rpcEnv`. */
-  rpc: Record<string, string | undefined>;
+  /** Ethereum or Sepolia endpoints, in order of preference. */
+  l1Urls: string[];
+  /** Endpoints by environment variable name, for the targets' `rpcEnv`, in order of preference. */
+  rpc: Record<string, string[] | undefined>;
   /** Absent means read-only: the keeper reports what it would do. */
   account?: Account;
   now?: () => bigint;
@@ -27,6 +29,8 @@ export type TargetReport =
       dryRun?: boolean;
       /** An earlier relay carried the lamp's current state but the mirror still lacks it. */
       missed?: string;
+      /** Endpoints left out for this chain (down or on the wrong chain), by host. */
+      skipped?: string[];
     }
   | { target: Target; error: string };
 
@@ -39,12 +43,9 @@ export interface Report {
   l1Explorer?: string;
   balance?: bigint;
   keeper?: string;
+  /** Ethereum endpoints left out, by host. */
+  l1Skipped?: string[];
   targets: TargetReport[];
-}
-
-function message(e: unknown): string {
-  const text = e instanceof Error ? (e as { shortMessage?: string }).shortMessage ?? e.message : String(e);
-  return text.split("\n")[0]!.slice(0, 300);
 }
 
 /**
@@ -59,17 +60,16 @@ export async function run(env: KeeperEnv, mode: "auto" | "manual" | "status" = "
   if (lampAddress === null || deployment.targets.length === 0) {
     return { network: deployment.network, configured: false, now, targets: [] };
   }
-  const l1 = client(env.l1Url);
-  const l1Chain = await l1.getChainId();
-  if (l1Chain !== deployment.l1ChainId) {
-    throw new Error(`L1 RPC serves chain ${l1Chain}, the ${deployment.network} deployment expects ${deployment.l1ChainId}`);
-  }
-  const lamp = await readLamp(l1, lampAddress);
+  const l1c = await connect(deployment.l1ChainId === 1 ? "Ethereum" : "Sepolia", env.l1Urls, deployment.l1ChainId);
+  const l1 = l1c.client;
+  const lamp = await readLamp(l1, lampAddress).catch((e: unknown) => {
+    throw new Error(`reading the lamp failed: ${errorText(e)}`);
+  });
   const balance = env.account ? await l1.getBalance({ address: env.account.address }) : undefined;
   const lookback = env.lookbackBlocks ?? BigInt(Math.ceil(policy.pendingSeconds / 12)) + 10n;
 
   const one = (target: Target): Promise<TargetReport> =>
-    runTarget(env, l1, lamp, target, now, lookback, mode).catch((e: unknown) => ({ target, error: message(e) }));
+    runTarget(env, l1c, lamp, target, now, lookback, mode).catch((e: unknown) => ({ target, error: errorText(e) }));
   // Status only reads, so one slow chain must not hold up the others. Relays send L1 transactions
   // from one account and stay sequential so their nonces cannot collide.
   const targets: TargetReport[] = [];
@@ -80,31 +80,37 @@ export async function run(env: KeeperEnv, mode: "auto" | "manual" | "status" = "
     configured: true,
     l1Explorer: deployment.l1Explorer,
     lamp,
-    now, balance, keeper: env.account?.address, targets };
+    now, balance, keeper: env.account?.address, l1Skipped: l1c.skipped.length ? l1c.skipped : undefined, targets };
 }
 
 async function runTarget(
   env: KeeperEnv,
-  l1: PublicClient,
+  l1c: Connection,
   lamp: LampState,
   target: Target,
   now: bigint,
   lookback: bigint,
   mode: "auto" | "manual" | "status",
 ): Promise<TargetReport> {
-  const url = env.rpc[target.rpcEnv];
-  if (!url) throw new Error(`${target.rpcEnv} is not set`);
-  const l2 = client(url);
-  const chain = await l2.getChainId();
-  if (chain !== target.chainId) throw new Error(`${target.rpcEnv} serves chain ${chain}, expected ${target.chainId}`);
-  const [mirror, recent] = await Promise.all([readMirror(l2, target.mirror), latestRelay(l1, target.relay, lookback)]);
+  const l1: PublicClient = l1c.client;
+  const l2c = await connect(target.name, env.rpc[target.rpcEnv] ?? [], target.chainId);
+  const l2 = l2c.client;
+  const skipped = l2c.skipped.length ? l2c.skipped : undefined;
+  const [mirror, recent] = await Promise.all([
+    readMirror(l2, target.mirror).catch((e: unknown) => {
+      throw new Error(`reading the copy failed: ${errorText(e)}`);
+    }),
+    latestRelay(l1, target.relay, lookback).catch((e: unknown) => {
+      throw new Error(`reading recent relays on Ethereum failed: ${errorText(e)}`);
+    }),
+  ]);
   const decision = decide(lamp, mirror, recent, now, env.policy, mode === "manual");
-  if (!decision.relay || mode === "status") return { target, mirror, decision };
+  if (!decision.relay || mode === "status") return { target, mirror, decision, skipped };
 
   const missed =
     decision.reason === "change" && recent !== null && !behind(lamp, recent) ? recent.txHash : undefined;
   const f = await quote(l1, l2, target, env.policy);
-  if (!env.account) return { target, mirror, decision, fees: f, dryRun: true, missed };
-  const sent = await sendRelay(l1, env.l1Url, env.account, target, f);
-  return { target, mirror, decision, fees: f, sent, missed };
+  if (!env.account) return { target, mirror, decision, fees: f, dryRun: true, missed, skipped };
+  const sent = await sendRelay(l1, l1c.transport, env.account, target, f);
+  return { target, mirror, decision, fees: f, sent, missed, skipped };
 }

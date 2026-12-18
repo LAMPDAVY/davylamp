@@ -4,6 +4,7 @@ import mainnet from "../deployments/mainnet.json";
 import testnet from "../deployments/testnet.json";
 import { defaultPolicy, parseDeployment, type Deployment } from "./config";
 import type { KeeperEnv } from "./keeper";
+import { publicRpcs, splitUrls, urlsFor } from "./rpc";
 
 /** Worker bindings and the CLI's environment share these names. */
 export interface Env {
@@ -37,28 +38,21 @@ export function accountFrom(key: string | undefined): Account | undefined {
   return privateKeyToAccount(hex as `0x${string}`);
 }
 
-/** Public endpoints used when an RPC URL is not set. The keeper checks each chain id before use. */
-export const publicRpc: Record<string, string> = {
-  ETH_RPC_URL: "https://ethereum-rpc.publicnode.com",
-  SEPOLIA_RPC_URL: "https://ethereum-sepolia-rpc.publicnode.com",
-  ARBITRUM_RPC_URL: "https://arb1.arbitrum.io/rpc",
-  ARBITRUM_SEPOLIA_RPC_URL: "https://sepolia-rollup.arbitrum.io/rpc",
-  ROBINHOOD_RPC_URL: "https://rpc.mainnet.chain.robinhood.com",
-  ROBINHOOD_TESTNET_RPC_URL: "https://rpc.testnet.chain.robinhood.com",
-};
-
+/**
+ * RPC endpoints for every chain. Each variable may hold several comma-separated URLs; the public endpoints in
+ * rpc.ts follow them as fallbacks, and every one is checked for the right chain id before use.
+ */
 export function keeperEnv(env: Env, deployment = deploymentFor(env.NETWORK)): KeeperEnv {
-  const set = Object.fromEntries(
-    Object.entries(env).filter(([, v]) => typeof v === "string" && v !== ""),
-  ) as Record<string, string>;
-  const rpc = { ...publicRpc, ...set };
+  const vars = env as Record<string, string | undefined>;
   const l1Name = deployment.l1ChainId === 1 ? "ETH_RPC_URL" : "SEPOLIA_RPC_URL";
-  const l1Url = set.L1_RPC_URL ?? rpc[l1Name];
-  if (!l1Url) throw new Error("L1_RPC_URL is not set");
+  const l1Urls = [...new Set([...splitUrls(env.L1_RPC_URL), ...urlsFor(l1Name, vars[l1Name])])];
+  if (l1Urls.length === 0) throw new Error("L1_RPC_URL is not set");
+  const names = new Set([...Object.keys(publicRpcs), ...deployment.targets.map((t) => t.rpcEnv)]);
+  const rpc = Object.fromEntries([...names].map((n) => [n, urlsFor(n, vars[n])]));
   return {
     deployment,
     policy: defaultPolicy,
-    l1Url,
+    l1Urls,
     rpc,
     account: accountFrom(env.KEEPER_PRIVATE_KEY),
   };

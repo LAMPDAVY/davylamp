@@ -291,6 +291,7 @@
       createPublicClient, http, parseAbi, formatEther,
     } from "https://cdn.jsdelivr.net/npm/viem@2.38.0/+esm";
     import { sepolia, arbitrumSepolia } from "https://cdn.jsdelivr.net/npm/viem@2.38.0/chains/+esm";
+    import { fallback } from "https://cdn.jsdelivr.net/npm/viem@2.38.0/+esm";
     import { wallet, onChange, openWallet, mountNavButton } from "/wallet.js";
 
     // ------------------------------------------------------------------ deployment
@@ -302,10 +303,10 @@
     const RPC = new URLSearchParams(location.search).get("rpc") || "https://ethereum-sepolia-rpc.publicnode.com";
     const TARGETS = [
       { name: "Arbitrum Sepolia", chainId: 421614, relay: "0xA6D0d4B078925FDD6B1ad3664AcA8aD82216c151",
-        inbox: "0xaAe29B0366299461418F5324a79Afc425BE5ae21", rpc: "https://sepolia-rollup.arbitrum.io/rpc",
+        inbox: "0xaAe29B0366299461418F5324a79Afc425BE5ae21", rpcs: ["https://sepolia-rollup.arbitrum.io/rpc", "https://arbitrum-sepolia-rpc.publicnode.com", "https://arbitrum-sepolia.drpc.org"],
         explorer: "https://sepolia.arbiscan.io" },
       { name: "Robinhood Chain testnet", chainId: 46630, relay: "0x38979eb08D79fA545D88fE077A38Fe0F676a83e2",
-        inbox: "0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4", rpc: "https://rpc.testnet.chain.robinhood.com",
+        inbox: "0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4", rpcs: ["https://robinhood-testnet.drpc.org", "https://46630.rpc.thirdweb.com", "https://rpc.testnet.chain.robinhood.com"],
         explorer: "https://explorer.testnet.chain.robinhood.com" },
     ];
 
@@ -574,9 +575,10 @@
       const host = $("[data-relays]");
       const lampLevel = l1.readContract({ address: LAMP, abi: LAMP_ABI, functionName: "threatLevel" }).catch(() => null);
       for (const t of TARGETS) {
-        const chain = t.chainId === arbitrumSepolia.id ? arbitrumSepolia : { id: t.chainId, name: t.name, nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: [t.rpc] } } };
+        const chain = t.chainId === arbitrumSepolia.id ? arbitrumSepolia : { id: t.chainId, name: t.name, nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: t.rpcs } } };
         // One retry only: a layer 2 endpoint that is down should say so within seconds, not a minute.
-        const l2 = createPublicClient({ chain, transport: http(t.rpc, { timeout: 10_000, retryCount: 1 }) });
+        // Several endpoints per chain, tried in order; a dead one costs a few seconds, not the panel.
+        const l2 = createPublicClient({ chain, transport: fallback(t.rpcs.map((u) => http(u, { timeout: 6_000, retryCount: 0 }))) });
         const dd = (k) => el("dd", { "data-r": k, text: "reading" });
         const box = el("div", { class: "relay" },
           el("h3", { text: t.name }),

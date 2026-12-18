@@ -18,13 +18,22 @@ function tx(explorer: string | undefined, hash: string): string {
   return explorer ? `${explorer.replace(/\/$/, "")}/tx/${hash}` : hash;
 }
 
-function line(r: TargetReport, report: Report): string {
+/** Whether a copy has gone without an update for longer than `staleSeconds`. */
+export function isStale(r: TargetReport, now: bigint, staleSeconds: number): boolean {
+  return !("error" in r) && now - r.mirror.observedAt > BigInt(staleSeconds);
+}
+
+function line(r: TargetReport, report: Report, staleSeconds?: number): string {
   const explorer = report.l1Explorer;
   if ("error" in r) return `${r.target.name}: error, ${r.error}`;
   const m = r.mirror;
   const parts = [
     `${r.target.name}: threat ${m.threat}, warning ${m.warning}, observed ${age(report.now, m.observedAt)}`,
   ];
+  if (staleSeconds !== undefined && isStale(r, report.now, staleSeconds)) {
+    parts.push(`  STALE: no update for over ${Math.round(staleSeconds / 86_400)} days; relays are not landing`);
+  }
+  if (r.skipped) parts.push(`  endpoints down: ${r.skipped.join(", ")}`);
   const d = r.decision;
   if (!d.relay && d.why === "pending" && d.pending) {
     parts.push(`  relay on its way, sent ${age(report.now, d.pending.timestamp)}: ${tx(explorer, d.pending.txHash)}`);
@@ -50,7 +59,7 @@ function line(r: TargetReport, report: Report): string {
 }
 
 /** Plain-text status, used by /status, the CLI and the alerts. */
-export function statusText(report: Report): string {
+export function statusText(report: Report, staleSeconds?: number): string {
   if (!report.configured) {
     return `Davy keeper (${report.network}): no lamp or mirrors deployed yet.`;
   }
@@ -59,7 +68,8 @@ export function statusText(report: Report): string {
     `Davy Lamp (${report.network})`,
     `Ethereum: threat ${lamp.threat}, warning ${lamp.warning}, last change ${time(lamp.lastChange)}`,
   ];
-  const body = report.targets.map((t) => line(t, report));
+  if (report.l1Skipped) head.push(`  Ethereum endpoints down: ${report.l1Skipped.join(", ")}`);
+  const body = report.targets.map((t) => line(t, report, staleSeconds));
   const foot =
     report.balance !== undefined ? [`Keeper ${report.keeper}: ${formatEther(report.balance)} ETH`] : [];
   return [...head, ...body, ...foot].join("\n");
@@ -67,12 +77,12 @@ export function statusText(report: Report): string {
 
 export interface Alert {
   text: string;
-  /** Throttled alerts are sent at most hourly (errors, dry runs) or every six hours (low balance). */
-  kind: "relay" | "error" | "dry-run" | "low-balance";
+  /** Throttled: hourly for errors, dry runs and stale copies; every six hours for low balance and endpoints. */
+  kind: "relay" | "error" | "dry-run" | "low-balance" | "stale" | "endpoints";
 }
 
 /** What a cron pass should tell the alert chat. Empty when there is nothing to say. */
-export function alerts(report: Report, lowBalanceWei: bigint): Alert[] {
+export function alerts(report: Report, lowBalanceWei: bigint, staleSeconds?: number): Alert[] {
   const out: Alert[] = [];
   if (!report.configured || !report.lamp) return out;
   const lamp = report.lamp;
@@ -81,6 +91,13 @@ export function alerts(report: Report, lowBalanceWei: bigint): Alert[] {
       out.push({ kind: "error", text: `Keeper error on ${r.target.name}: ${r.error}` });
       continue;
     }
+    if (staleSeconds !== undefined && isStale(r, report.now, staleSeconds)) {
+      out.push({
+        kind: "stale",
+        text: `${r.target.name} copy is stale: last update ${age(report.now, r.mirror.observedAt)}. Relays are not landing; integrators requiring a fresh copy are blocked.`,
+      });
+    }
+    if (r.skipped) out.push({ kind: "endpoints", text: `${r.target.name}: RPC endpoints down, using the others: ${r.skipped.join(", ")}` });
     if (r.sent) {
       const reason = r.decision.relay ? r.decision.reason : "relay";
       const levels = `threat ${lamp.threat}, warning ${lamp.warning}`;
@@ -92,6 +109,9 @@ export function alerts(report: Report, lowBalanceWei: bigint): Alert[] {
     } else if (r.dryRun) {
       out.push({ kind: "dry-run", text: line(r, report) });
     }
+  }
+  if (report.l1Skipped) {
+    out.push({ kind: "endpoints", text: `Ethereum RPC endpoints down, using the others: ${report.l1Skipped.join(", ")}` });
   }
   if (report.balance !== undefined && report.balance < lowBalanceWei) {
     out.push({

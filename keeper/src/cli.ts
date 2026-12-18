@@ -33,6 +33,6 @@ if (flag("--dry-run") || command === "status") delete env.KEEPER_PRIVATE_KEY;
 const file = option("--deployment");
 const k = keeperEnv(env, file ? parseDeployment(JSON.parse(readFileSync(file, "utf8"))) : undefined);
 const report = await run(k, command === "status" ? "status" : flag("--force") ? "manual" : "auto");
-console.log(statusText(report));
+console.log(statusText(report, k.policy.staleSeconds));
 const failed = report.targets.some((t) => "error" in t || t.sent?.status === "reverted");
 process.exit(failed ? 1 : 0);

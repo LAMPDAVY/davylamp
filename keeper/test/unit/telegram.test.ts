@@ -36,14 +36,20 @@ describe("commands", () => {
 });
 
 describe("environment", () => {
-  test("public RPC defaults, overridden by set values, ignoring empty ones", async () => {
+  test("your URLs first, then the public fallbacks, ignoring empty values", async () => {
     const { keeperEnv } = await import("../../src/env");
+    const { publicRpcs } = await import("../../src/rpc");
     const t = keeperEnv({ NETWORK: "testnet", ARBITRUM_SEPOLIA_RPC_URL: "" });
-    expect(t.l1Url).toBe("https://ethereum-sepolia-rpc.publicnode.com");
-    expect(t.rpc.ARBITRUM_SEPOLIA_RPC_URL).toBe("https://sepolia-rollup.arbitrum.io/rpc");
+    expect(t.l1Urls).toEqual(publicRpcs.SEPOLIA_RPC_URL!);
+    expect(t.rpc.ARBITRUM_SEPOLIA_RPC_URL).toEqual(publicRpcs.ARBITRUM_SEPOLIA_RPC_URL!);
+    expect(t.rpc.ROBINHOOD_TESTNET_RPC_URL!.length).toBeGreaterThan(1);
     const m = keeperEnv({ NETWORK: "mainnet", ETH_RPC_URL: "https://mine" });
-    expect(m.l1Url).toBe("https://mine");
-    expect(keeperEnv({ NETWORK: "mainnet", L1_RPC_URL: "https://l1" }).l1Url).toBe("https://l1");
+    expect(m.l1Urls[0]).toBe("https://mine");
+    expect(m.l1Urls.slice(1)).toEqual(publicRpcs.ETH_RPC_URL!);
+    const both = keeperEnv({ NETWORK: "mainnet", L1_RPC_URL: "https://l1, https://l1b", ETH_RPC_URL: "https://mine" });
+    expect(both.l1Urls.slice(0, 3)).toEqual(["https://l1", "https://l1b", "https://mine"]);
+    const dup = keeperEnv({ NETWORK: "testnet", SEPOLIA_RPC_URL: publicRpcs.SEPOLIA_RPC_URL![1] });
+    expect(dup.l1Urls.length).toBe(publicRpcs.SEPOLIA_RPC_URL!.length);
     expect(() => keeperEnv({ NETWORK: "devnet" })).toThrow("NETWORK");
     expect(() => keeperEnv({ KEEPER_PRIVATE_KEY: "0x12" })).toThrow("32-byte");
   });
@@ -147,6 +153,10 @@ describe("worker", () => {
     await post(msg("/status"), "hook");
     expect(sent).toHaveLength(1);
     expect(sent[0]!.body.text).toContain("could not read the chain");
+    // The reason names hosts, never full URLs.
+    expect(sent[0]!.body.text).toContain("no working RPC");
+    expect(sent[0]!.body.text).toContain("sepolia.gateway.tenderly.co (did not answer)");
+    expect(sent[0]!.body.text).not.toContain("http");
     expect(sent[0]!.url).toBe("https://api.telegram.org/bottoken/sendMessage");
     expect(sent[0]!.url).toBe("https://api.telegram.org/bottoken/sendMessage");
   });

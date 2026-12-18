@@ -82,3 +82,40 @@ describe("fees", () => {
     expect(f.value).toBe(3000n + 105_002n * 30_000_000n);
   });
 });
+
+describe("stale copies and endpoint alerts", async () => {
+  const { alerts, isStale, statusText } = await import("../../src/format");
+  const base = {
+    network: "testnet",
+    configured: true,
+    lamp,
+    now,
+    targets: [] as import("../../src/keeper").TargetReport[],
+  };
+  const target = { name: "Arbitrum Sepolia", chainId: 421614, inbox: "0x0", relay: "0x0", mirror: "0x0", rpcEnv: "X" } as never;
+  const report = (observedAt: bigint, skipped?: string[]) => ({
+    ...base,
+    targets: [{ target, mirror: { ...synced, observedAt }, decision: { relay: false as const, why: "in-sync" as const }, skipped }],
+  });
+  const stale = BigInt(defaultPolicy.staleSeconds);
+
+  test("a copy is stale only past heartbeat plus a day", () => {
+    expect(isStale(report(now - stale).targets[0]!, now, defaultPolicy.staleSeconds)).toBe(false);
+    expect(isStale(report(now - stale - 1n).targets[0]!, now, defaultPolicy.staleSeconds)).toBe(true);
+    expect(defaultPolicy.staleSeconds).toBe(defaultPolicy.heartbeatSeconds + 86_400);
+  });
+  test("stale and down endpoints raise alerts and show in the status", () => {
+    const r = report(now - stale - 3600n, ["rpc.testnet.chain.robinhood.com (did not answer)"]);
+    const kinds = alerts(r, 0n, defaultPolicy.staleSeconds).map((a) => a.kind);
+    expect(kinds).toEqual(["stale", "endpoints"]);
+    const text = statusText(r, defaultPolicy.staleSeconds);
+    expect(text).toContain("STALE");
+    expect(text).toContain("endpoints down: rpc.testnet.chain.robinhood.com (did not answer)");
+    expect(alerts(report(now - 60n), 0n, defaultPolicy.staleSeconds)).toEqual([]);
+  });
+  test("Ethereum endpoints down are reported once", () => {
+    const r = { ...report(now - 60n), l1Skipped: ["ethereum-sepolia-rpc.publicnode.com (timed out)"] };
+    expect(alerts(r, 0n).map((a) => a.kind)).toEqual(["endpoints"]);
+    expect(statusText(r)).toContain("Ethereum endpoints down: ethereum-sepolia-rpc.publicnode.com (timed out)");
+  });
+});

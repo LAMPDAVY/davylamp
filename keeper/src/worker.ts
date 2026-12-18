@@ -2,6 +2,7 @@ import { parseIds } from "./config";
 import { keeperEnv, type Env } from "./env";
 import { alerts, statusText } from "./format";
 import { run, type Report } from "./keeper";
+import { errorText } from "./rpc";
 import { helpText, isAdmin, parseCommand, secretMatches, send, type Update } from "./telegram";
 
 interface ExecutionContext {
@@ -24,7 +25,7 @@ export function allowed(kind: string, scheduledTime: number): boolean {
   const d = new Date(scheduledTime);
   const firstOfHour = d.getUTCMinutes() < 10;
   if (kind === "relay") return true;
-  if (kind === "low-balance") return firstOfHour && d.getUTCHours() % 6 === 0;
+  if (kind === "low-balance" || kind === "endpoints") return firstOfHour && d.getUTCHours() % 6 === 0;
   return firstOfHour;
 }
 
@@ -39,12 +40,12 @@ export async function scheduled(controller: ScheduledController, env: Env): Prom
   try {
     report = await run(k, "auto");
   } catch (e) {
-    console.error("keeper run failed", e instanceof Error ? e.message : e);
-    if (allowed("error", controller.scheduledTime)) await notify(env, `Keeper run failed: ${String(e).slice(0, 300)}`);
+    console.error("keeper run failed", errorText(e));
+    if (allowed("error", controller.scheduledTime)) await notify(env, `Keeper run failed: ${errorText(e)}`);
     return;
   }
-  console.log(statusText(report));
-  for (const a of alerts(report, k.policy.lowBalanceWei)) {
+  console.log(statusText(report, k.policy.staleSeconds));
+  for (const a of alerts(report, k.policy.lowBalanceWei, k.policy.staleSeconds)) {
     if (allowed(a.kind, controller.scheduledTime)) await notify(env, a.text);
   }
 }
@@ -62,11 +63,11 @@ async function onCommand(update: Update, env: Env): Promise<void> {
     const k = keeperEnv(env);
     if (cmd.name === "relay") await send(token, cmd.chatId, "Relaying; this takes a minute.");
     const report = await run(k, cmd.name === "relay" ? "manual" : "status");
-    await send(token, cmd.chatId, statusText(report));
+    await send(token, cmd.chatId, statusText(report, k.policy.staleSeconds));
     console.log("telegram reply sent", { command: cmd.name });
   } catch (e) {
-    console.error("command failed", e instanceof Error ? e.message : e);
-    await send(token, cmd.chatId, "The keeper could not read the chain just now. Try again in a few minutes.");
+    console.error("command failed", errorText(e));
+    await send(token, cmd.chatId, `The keeper could not read the chain just now: ${errorText(e)}. Try again in a few minutes.`);
   }
 }
 
@@ -89,8 +90,11 @@ export default {
         const res = json(await run(keeperEnv(env), "status"));
         if (cache) ctx.waitUntil(cache.put(request, res.clone()));
         return res;
-      } catch {
-        return new Response(JSON.stringify({ error: "chain read failed" }), { status: 502 });
+      } catch (e) {
+        return new Response(JSON.stringify({ error: errorText(e) }), {
+          status: 502,
+          headers: { "content-type": "application/json", "cache-control": "no-store" },
+        });
       }
     }
     if (request.method === "GET" && url.pathname === "/") {

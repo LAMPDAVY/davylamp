@@ -29,6 +29,8 @@ export interface Policy {
   heartbeatSeconds: number;
   /** A relay younger than this is still on its way; do not send another. */
   pendingSeconds: number;
+  /** A copy not updated for this long is stale: heartbeats are not landing, so integrators' isFresh fails. */
+  staleSeconds: number;
   /** Alert when the keeper wallet holds less than this (wei). */
   lowBalanceWei: bigint;
   /** Multipliers applied to the current fees; the excess is refunded on L2. */
@@ -40,6 +42,7 @@ export interface Policy {
 export const defaultPolicy: Policy = {
   heartbeatSeconds: 7 * 24 * 3600,
   pendingSeconds: 45 * 60,
+  staleSeconds: 8 * 24 * 3600, // the weekly heartbeat plus a day
   lowBalanceWei: 5_000_000_000_000_000n, // 0.005 ETH
   submissionFeeMultiplier: 3n,
   gasLimitPercent: 150n,

@@ -596,25 +596,33 @@
     (() => {
       const LAMP = "0xc27aa7a0b2a53e72c5343Dc175ddb0027B29925a";
       const COPY = "0xD80760d0D52D41F6D7e552000b30321c78Cd4816";
+      // Several public endpoints per chain, tried in order, so one going down does not blank the page.
       const RPC = {
-        l1: "https://ethereum-sepolia-rpc.publicnode.com",
-        arb: "https://sepolia-rollup.arbitrum.io/rpc",
-        rh: "https://rpc.testnet.chain.robinhood.com",
+        l1: ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.gateway.tenderly.co", "https://sepolia.drpc.org"],
+        arb: ["https://sepolia-rollup.arbitrum.io/rpc", "https://arbitrum-sepolia-rpc.publicnode.com", "https://arbitrum-sepolia.drpc.org"],
+        rh: ["https://robinhood-testnet.drpc.org", "https://46630.rpc.thirdweb.com", "https://rpc.testnet.chain.robinhood.com"],
       };
       const SEL = { threat: "0x6405e8e4", observedAt: "0x9be7dadb", rungTripped: "0x93c44298" };
       const $ = (k) => document.querySelector(`[data-live="${k}"]`);
       const set = (k, text) => { const el = $(k); if (el) el.textContent = text; };
 
-      async function call(rpc, to, data) {
+      async function callOne(rpc, to, data) {
         const res = await fetch(rpc, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }),
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(6000),
         });
         const { result } = await res.json();
         if (!result || result.length < 66) throw new Error("empty result");
         return result.slice(2).match(/.{64}/g).map((w) => BigInt("0x" + w));
+      }
+      async function call(rpcs, to, data) {
+        let last;
+        for (const rpc of rpcs) {
+          try { return await callOne(rpc, to, data); } catch (e) { last = e; }
+        }
+        throw last;
       }
       const ago = (seconds) => {
         const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
