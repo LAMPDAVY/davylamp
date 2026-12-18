@@ -42,6 +42,11 @@ Planned: an OP Stack mirror for Base, deployment scripts through CreateX.
 
 ## Using the guard
 
+A step-by-step quickstart with a live demo is on the site at `/integrate`; the code it shows is kept compiling
+and passing in `test/guard/QuickstartSnippet.t.sol`. The example `GuardedVault` runs on Arbitrum Sepolia and
+Robinhood Chain testnet at `0xA66D7FF0ffb0504905eeEcA48Ff1Fb06E19f16D8` (CreateX, `script/DeployExampleVault.s.sol`;
+verified on Arbiscan), reading the copy with a 14-day `maxAge`. Testnet demo only.
+
 ```solidity
 contract MyVault is DavyGuard {
     // Ethereum: the lamp, no age check. L2: the mirror and a max age, e.g. 14 days.
