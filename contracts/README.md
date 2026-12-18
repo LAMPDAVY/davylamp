@@ -138,8 +138,14 @@ degree is large are checked by the generator and, independently, by `davy-verify
 about seven days. A copied commitment or a key read from the mempool is useless to anyone but the solver.
 
 **Storage.** Each rung takes four storage slots (values are below 2^97). Sepolia prices a new slot at about
-111,000 gas and code at about 1,540 gas a byte, so the deployment there is about 14.4 million gas; on
-mainnet pricing it is about 2 million.
+111,000 gas and code at about 1,540 gas a byte (measured with `eth_estimateGas`, 2026-12-18), so the
+deployment there used 12.84 million gas; on mainnet pricing it is about 2 million.
+
+**On Sepolia** since 2026-12-18 at
+[`0x9A266670Ab1C58f0BB7Ea9B94AeA1D839cD5A1AB`](https://sepolia.etherscan.io/address/0x9A266670Ab1C58f0BB7Ea9B94AeA1D839cD5A1AB)
+(source verified), from drand quicknet round 34924034, inputs in `deployments/training.testnet.json`. Rung 4
+(48 bits) was solved by our deployer with `davy-solve` in under a second and claimed through `training-claim.ts`
+to test the whole path; the other ten are open.
 
 Solve and claim a rung:
 

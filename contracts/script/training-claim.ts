@@ -131,7 +131,7 @@ async function main() {
   const args = process.argv.slice(2)
   const ni = args.indexOf('--network')
   const network = ni >= 0 ? args[ni + 1]! : 'testnet'
-  const pos = args.filter((_, i) => i !== ni && i !== ni + 1)
+  const pos = ni >= 0 ? args.filter((_, i) => i !== ni && i !== ni + 1) : args
   const [cmd, a, b] = pos
   if (cmd === 'status') return status(network)
   if (cmd === 'params' && a !== undefined) return params(network, Number(a))
