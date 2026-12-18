@@ -144,11 +144,31 @@
     .relay dt { color: var(--ink-soft); }
     .relay dd { margin: 0; text-align: right; }
 
+    /* Tasks: a real sequence, so numbered; each line's mark comes from the chain. */
+    .tasks { list-style: none; counter-reset: task; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 0; }
+    .tasks > li {
+      counter-increment: task; display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; gap: 1.25rem;
+      align-items: baseline; padding: 1rem 0; border-bottom: 1px solid var(--lime-deep);
+    }
+    .tasks > li::before {
+      content: counter(task); font-weight: 850; font-variation-settings: var(--narrow); font-size: 2rem; line-height: 1;
+      color: var(--brass);
+    }
+    .tasks > li[data-done="true"]::before { content: '\2713'; color: var(--ok); }
+    .tasks h3 { margin: 0 0 0.2rem; }
+    .tasks p { margin: 0; color: var(--ink-soft); font-size: 0.97rem; }
+    .tasks .status { font-size: 0.9rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+    .tasks li[data-done="true"] .status { color: var(--ok); }
+    .tasks .go { margin-top: 0.6rem; }
+    .tasks-summary { margin: 0; font-weight: 700; }
+
     footer { padding: 2rem 0 3rem; color: var(--ink-soft); font-size: 0.9rem; border-top: 1px solid var(--lime-deep); }
 
     @media (max-width: 900px) {
       .intro, .rung-body, .relays { grid-template-columns: 1fr; }
       .rung-head { grid-template-columns: 5rem 1fr; gap: 0.3rem 1rem; }
+      .tasks > li { grid-template-columns: 2.25rem minmax(0, 1fr); }
+      .tasks .status { grid-column: 2; }
       .rung-head .work { grid-column: 2; }
       .rung-head .state, .rung-head .toggle { grid-column: 1 / -1; justify-self: start; }
       nav a:not(.keep) { display: none; }
@@ -191,6 +211,53 @@
         </div>
       </div>
 
+      <section id="tasks" aria-labelledby="tasks-heading">
+        <h2 id="tasks-heading">Tasks</h2>
+        <p>Four things to try, in order, and a fifth that helps us most. Each mark comes from the chain, for the wallet you connect. There are no points and no rewards: what you get is your address on the board and a lamp that has been tested by people other than us.</p>
+        <p class="tasks-summary" data-task-summary aria-live="polite">Connect a wallet to see your progress.</p>
+        <ol class="tasks">
+          <li data-task="connect">
+            <div>
+              <h3>Connect a wallet</h3>
+              <p>Any browser wallet, or WalletConnect from your phone. The page only asks your wallet to sign the transactions below.</p>
+              <div class="go"><button class="button quiet small" type="button" data-task-connect>Connect wallet</button></div>
+            </div>
+            <span class="status" data-task-status>Not yet</span>
+          </li>
+          <li data-task="fund">
+            <div>
+              <h3>Get some Sepolia ETH</h3>
+              <p>About 0.001 ETH covers a claim and a relay. Free from the <a href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia">Google Cloud faucet</a> or the <a href="https://sepolia-faucet.pk910.de/">PoW faucet</a>.</p>
+            </div>
+            <span class="status" data-task-status>Not yet</span>
+          </li>
+          <li data-task="claim">
+            <div>
+              <h3>Solve a rung and claim it</h3>
+              <p>Pick an open rung below, find its key with <a href="https://github.com/pacong12/davylamp/tree/main/solver">davy-solve</a> or your own tool, and claim it. Each rung goes to the first solver; if the small ones are taken, the 56-bit rung takes about 20 seconds on a laptop and the 64-bit one a few minutes.</p>
+              <div class="go"><a class="button quiet small" href="#rungs">Pick a rung</a></div>
+            </div>
+            <span class="status" data-task-status>Not yet</span>
+          </li>
+          <li data-task="relay">
+            <div>
+              <h3>Relay the lamp to a layer 2</h3>
+              <p>Push the lamp's level to Arbitrum Sepolia or Robinhood Chain testnet yourself, and watch the copy's "last relayed" time change within about 15 minutes.</p>
+              <div class="go"><a class="button quiet small" href="#relay">Go to the relay</a></div>
+            </div>
+            <span class="status" data-task-status>Not yet</span>
+          </li>
+          <li data-task="report">
+            <div>
+              <h3>Tell us what broke</h3>
+              <p>Anything confusing, slow or wrong, on this page or in the contracts. Optional, and the most useful of all.</p>
+              <div class="go"><a class="button quiet small" href="https://github.com/pacong12/davylamp/issues/new?title=Testnet%20feedback%3A%20&amp;labels=testnet">Open an issue</a></div>
+            </div>
+            <span class="status">Optional</span>
+          </li>
+        </ol>
+      </section>
+
       <section id="rungs" aria-labelledby="rungs-heading">
         <h2 id="rungs-heading">Training rungs</h2>
         <p>Each rung is a point Q on a small elliptic curve. Find k with k &times; G = Q and claim it. The points come from a drand beacon, so nobody, us included, knew any key in advance. Training rungs carry no bounty and never touch the lamp's threat level.</p>
@@ -202,7 +269,7 @@
 
       <section id="board" aria-labelledby="board-heading">
         <h2 id="board-heading">Board</h2>
-        <p>Every solved rung, newest first, read from the contract's <code>RungSolved</code> events.</p>
+        <p>Every solved rung, newest first, read from the contract.</p>
         <table class="board">
           <thead><tr><th scope="col">Rung</th><th scope="col">Solver</th><th scope="col">Block</th></tr></thead>
           <tbody data-board><tr><td colspan="3" class="fine">Reading events.</td></tr></tbody>
@@ -221,14 +288,13 @@
 
   <script type="module">
     import {
-      createPublicClient, http, parseAbi, parseAbiItem, formatEther, formatGwei, encodeFunctionData, isAddress,
+      createPublicClient, http, parseAbi, formatEther,
     } from "https://cdn.jsdelivr.net/npm/viem@2.38.0/+esm";
     import { sepolia, arbitrumSepolia } from "https://cdn.jsdelivr.net/npm/viem@2.38.0/chains/+esm";
     import { wallet, onChange, openWallet, mountNavButton } from "/wallet.js";
 
     // ------------------------------------------------------------------ deployment
     const TRAINING = "0x9A266670Ab1C58f0BB7Ea9B94AeA1D839cD5A1AB";
-    const TRAINING_DEPLOY_BLOCK = 12361220n;
     const LAMP = "0xc27aa7a0b2a53e72c5343Dc175ddb0027B29925a";
     const MIRROR = "0xD80760d0D52D41F6D7e552000b30321c78Cd4816";
     const EXPLORER = "https://sepolia.etherscan.io";
@@ -251,7 +317,6 @@
       "function commit(bytes32 commitment)",
       "function reveal(uint8 rungId, uint256 k, bytes32 salt)",
     ]);
-    const SOLVED_EVENT = parseAbiItem("event RungSolved(uint8 indexed rungId, uint16 bits, address indexed solver, uint64 solvedBlock)");
     const RELAY_ABI = parseAbi([
       "function payload() view returns (bytes)",
       "function relay(uint256 maxSubmissionCost, uint256 gasLimit, uint256 maxFeePerGas) payable returns (uint256)",
@@ -448,7 +513,7 @@
           delete all[key]; savePending(all);
           justSolved[id] = receipt;
           refreshRungs();
-          refreshBoard();
+          checkTasks();
         } catch (e) {
           const step = [...steps.children].find((s) => s.dataset.state === "active")?.dataset.step || "commit";
           fail(step, `${why(e)}${pending ? " Your commitment is saved here; press Claim again to reveal." : ""}`);
@@ -465,6 +530,7 @@
         const read = await Promise.all([...Array(count).keys()].map((i) => l1.readContract({ address: TRAINING, abi: TRAINING_ABI, functionName: "rung", args: [i] })));
         rungs.splice(0, rungs.length, ...read);
         list.replaceChildren(...read.map((r, i) => rungRow(i, r)));
+        refreshBoard();
         render();
       } catch (e) {
         list.replaceChildren(el("li", {}, el("div", { class: "rung-head" }, el("span", { class: "work", text: `Sepolia could not be read just now (${why(e)}). Reload to try again.` }))));
@@ -473,16 +539,14 @@
 
     async function refreshBoard() {
       const body = $("[data-board]");
-      try {
-        const logs = await l1.getLogs({ address: TRAINING, event: SOLVED_EVENT, fromBlock: TRAINING_DEPLOY_BLOCK, toBlock: "latest" });
-        if (!logs.length) return body.replaceChildren(el("tr", {}, el("td", { colspan: "3", class: "fine", text: "No rung is solved yet." })));
-        body.replaceChildren(...logs.reverse().map((l) => el("tr", {},
-          el("td", { text: `${l.args.bits} bits` }),
-          el("td", { class: "addr" }, el("a", { href: `${EXPLORER}/address/${l.args.solver}`, text: l.args.solver })),
-          el("td", {}, el("a", { href: `${EXPLORER}/tx/${l.transactionHash}`, text: String(l.blockNumber) })))));
-      } catch (e) {
-        body.replaceChildren(el("tr", {}, el("td", { colspan: "3", class: "fine", text: `The events could not be read just now (${why(e)}).` })));
-      }
+      // Read from the contract's own state, not from events: public RPCs prune old logs.
+      if (!rungs.length) return body.replaceChildren(el("tr", {}, el("td", { colspan: "3", class: "fine", text: "The rungs could not be read just now." })));
+      const solved = rungs.filter((r) => r.solved).sort((a, b) => Number(b.solvedBlock - a.solvedBlock));
+      if (!solved.length) return body.replaceChildren(el("tr", {}, el("td", { colspan: "3", class: "fine", text: "No rung is solved yet." })));
+      body.replaceChildren(...solved.map((r) => el("tr", {},
+        el("td", { text: `${r.config.bits} bits` }),
+        el("td", { class: "addr" }, el("a", { href: `${EXPLORER}/address/${r.solver}`, text: r.solver })),
+        el("td", {}, el("a", { href: `${EXPLORER}/block/${r.solvedBlock}`, text: String(r.solvedBlock) })))));
     }
 
     // ------------------------------------------------------------------ relay
@@ -552,6 +616,7 @@
             const receipt = await send({ address: t.relay, abi: RELAY_ABI, functionName: "relay", args: [f.maxSubmissionCost, f.gasLimit, f.maxFeePerGas], value: f.value });
             msg.textContent = "";
             msg.append("Sent. The copy updates when the ticket lands on the layer 2, usually within 15 minutes. ", el("a", { href: `${EXPLORER}/tx/${receipt.transactionHash}`, text: "See the transaction" }), ".");
+            checkTasks();
           } catch (e) {
             msg.className = "message error"; msg.textContent = why(e);
           } finally { render(); }
@@ -559,11 +624,60 @@
       }
     }
 
+    // ------------------------------------------------------------------ tasks, checked from the chain
+    // Whether an address has relayed comes from the site's Worker, which scans the relays' events into its
+    // database: public RPCs prune old logs, so the browser cannot answer it alone.
+    async function hasRelayed(address) {
+      const res = await fetch(`/api/relayed?address=${address}`, { signal: AbortSignal.timeout(20_000) });
+      if (!res.ok) throw new Error(`relay check answered ${res.status}`);
+      return (await res.json()).relayed === true;
+    }
+
+    let taskRun = 0;
+    async function checkTasks() {
+      const run = ++taskRun;
+      const mark = (name, done, text) => {
+        const li = $(`[data-task="${name}"]`);
+        li.dataset.done = String(done);
+        li.querySelector("[data-task-status]").textContent = text ?? (done ? "Done" : "Not yet");
+      };
+      const address = wallet.address;
+      const connectButton = $("[data-task-connect]");
+      connectButton.hidden = Boolean(address);
+      if (!address) {
+        for (const t of ["connect", "fund", "claim", "relay"]) mark(t, false);
+        $("[data-task-summary]").textContent = "Connect a wallet to see your progress.";
+        return;
+      }
+      mark("connect", true);
+      const results = await Promise.allSettled([
+        l1.getBalance({ address }),
+        Promise.all([...Array(Number(await l1.readContract({ address: TRAINING, abi: TRAINING_ABI, functionName: "rungCount" }))).keys()]
+          .map((i) => l1.readContract({ address: TRAINING, abi: TRAINING_ABI, functionName: "rung", args: [i] })))
+          .then((all) => all.filter((r) => r.solved && r.solver.toLowerCase() === address.toLowerCase())),
+        hasRelayed(address),
+      ]);
+      if (run !== taskRun) return; // a newer check started
+      const [bal, solved, relayed] = results;
+      if (bal.status === "fulfilled") mark("fund", bal.value > 0n, bal.value > 0n ? "Done" : "Not yet");
+      else mark("fund", false, "Could not check");
+      if (solved.status === "fulfilled") {
+        const n = solved.value.length;
+        mark("claim", n > 0, n > 1 ? `${n} rungs` : n === 1 ? "Done" : "Not yet");
+      } else mark("claim", false, "Could not check");
+      if (relayed.status === "fulfilled") mark("relay", relayed.value);
+      else mark("relay", false, "Could not check");
+      const done = [...document.querySelectorAll(".tasks > li[data-done='true']")].length;
+      $("[data-task-summary]").textContent = done === 4 ? "All four done. Thank you for testing the lamp." : `${done} of 4 done for ${short(address)}.`;
+    }
+    $("[data-task-connect]").addEventListener("click", () => openWallet().catch((e) => showError(`The wallet window could not load: ${e.message}`)));
+    let lastAddress;
+    onChange((w) => { if (w.address !== lastAddress) { lastAddress = w.address; checkTasks(); } });
+
     const link = $("[data-link='training']");
     link.href = `${EXPLORER}/address/${TRAINING}`;
     link.textContent = TRAINING;
     refreshRungs();
-    refreshBoard();
     setupRelays().then(render);
     onChange(() => render());
   </script>

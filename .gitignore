@@ -8,3 +8,4 @@ contracts/broadcast/*/31337/
 index/out/
 verifier/target/
 solver/target/
+.dev.vars

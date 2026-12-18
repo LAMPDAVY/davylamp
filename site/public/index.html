@@ -248,8 +248,34 @@
     .changelog details[open] summary { margin-bottom: 0.9rem; }
 
     .contact { border-top: 6px solid var(--brass); }
-    .offers { display: grid; gap: 1.5rem; }
-    .offers p { margin: 0; color: var(--ink-soft); }
+
+    /* Forms: the waitlist and the contact form. Labels sit above fields; one accent, the flame blue. */
+    .form { display: grid; gap: 1rem; margin-top: 1.5rem; max-width: 34rem; }
+    .form label { display: block; font-weight: 700; margin-bottom: 0.3rem; }
+    .form .optional { font-weight: 400; color: var(--ink-soft); }
+    .form input, .form textarea, .form select {
+      width: 100%; font: inherit; padding: 0.6rem 0.75rem; border: 2px solid var(--ink-soft); border-radius: 4px;
+      background: #F3F5F2; color: var(--ink);
+    }
+    .form textarea { min-height: 7rem; resize: vertical; }
+    .form input:focus, .form textarea:focus { border-color: var(--flame); outline: none; }
+    .form .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+    .form .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    .form .inline { display: flex; gap: 0.6rem; }
+    .form .inline input { flex: 1; }
+    .form button { justify-self: start; cursor: pointer; font: inherit; }
+    .form button.button { font-weight: 700; }
+    .kinds { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+    .kinds legend { font-weight: 700; margin-bottom: 0.4rem; padding: 0; }
+    .kinds label { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.6rem; align-items: baseline; font-weight: 400; margin: 0; cursor: pointer; }
+    .kinds input { width: auto; accent-color: var(--flame); }
+    .kinds strong { display: block; }
+    .kinds span { color: var(--ink-soft); font-size: 0.95rem; }
+    .form-note { font-size: 0.85rem; color: var(--ink-soft); margin: 0; }
+    .form-result { margin: 0; font-weight: 700; }
+    .form-result.error { color: var(--broken); }
+    .form-result.ok { color: #3E6B3A; }
+    @media (max-width: 900px) { .form .row { grid-template-columns: 1fr; } }
 
     footer { padding: 2rem 0 3rem; color: var(--ink-soft); font-size: 0.9rem; border-top: 1px solid var(--lime-deep); }
 
@@ -515,14 +541,46 @@
       <div class="split">
         <div>
           <h2 id="contact-heading">Work with us</h2>
-          <p>Bounties come from sponsors, not from trading fees, so the lamp keeps working whatever the market does. We are lining up the first sponsors and reviewers now.</p>
+          <p>Bounties come from sponsors, not from trading fees, so the lamp keeps working whatever the market does. We are lining up the first integrators, sponsors and reviewers now.</p>
+
+          <h3 id="waitlist-heading" style="margin-top:2.5rem">Hear when mainnet is live</h3>
+          <p class="form-note" style="font-size:0.95rem">One email when the lamp goes live on mainnet, with the audit report. Nothing else, and no token offers.</p>
+          <form class="form" data-form="waitlist" aria-labelledby="waitlist-heading" novalidate>
+            <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+            <div>
+              <label for="wl-email">Email</label>
+              <div class="inline">
+                <input id="wl-email" name="email" type="email" autocomplete="email" required>
+                <button class="button primary" type="submit">Join the waitlist</button>
+              </div>
+            </div>
+            <p class="form-result" data-result aria-live="polite"></p>
+          </form>
         </div>
-        <div class="offers">
-          <div><h3>Sponsor a rung</h3><p>Fund the bounty on an armed rung. Sponsors are named next to their rung on this page.</p></div>
-          <div><h3>Review the code</h3><p>Auditors and cryptographers: the curve arithmetic and the claim flow are the parts we most want challenged.</p></div>
-          <div><h3>Get your protocol checked</h3><p>See your own control tree and key exposure privately before any report is published.</p></div>
-          <p><a href="https://github.com/pacong12/davylamp/issues/new">Open an issue on GitHub</a> to reach the team. A project email follows with our domain.</p>
-        </div>
+
+        <form class="form" data-form="contact" aria-labelledby="contact-form-heading" novalidate>
+          <h3 id="contact-form-heading" style="margin:0">Tell us what you need</h3>
+          <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <fieldset class="kinds">
+            <legend>I want to</legend>
+            <label><input type="radio" name="kind" value="integrator" checked><span><strong>Integrate the lamp</strong><span>Guard a vault, a Safe or a bridge with the threat level, on Ethereum or an L2.</span></span></label>
+            <label><input type="radio" name="kind" value="sponsor"><span><strong>Sponsor a rung</strong><span>Fund the bounty on an armed rung; sponsors are named next to their rung.</span></span></label>
+            <label><input type="radio" name="kind" value="reviewer"><span><strong>Review the code</strong><span>Auditors and cryptographers: the curve arithmetic and the claim flow most of all.</span></span></label>
+            <label><input type="radio" name="kind" value="protocol"><span><strong>Get my protocol checked</strong><span>Your control tree and key exposure, privately, before anything is published.</span></span></label>
+          </fieldset>
+          <div class="row">
+            <div><label for="ct-name">Your name</label><input id="ct-name" name="name" autocomplete="name" required maxlength="120"></div>
+            <div><label for="ct-project">Project or company</label><input id="ct-project" name="project" autocomplete="organization" required maxlength="160"></div>
+          </div>
+          <div class="row">
+            <div><label for="ct-contact">Email or Telegram</label><input id="ct-contact" name="contact" required maxlength="200"></div>
+            <div><label for="ct-chain">Chain <span class="optional">(optional)</span></label><input id="ct-chain" name="chain" maxlength="80" placeholder="Ethereum, Arbitrum, Robinhood Chain"></div>
+          </div>
+          <div><label for="ct-message">Anything we should know <span class="optional">(optional)</span></label><textarea id="ct-message" name="message" maxlength="2000"></textarea></div>
+          <button class="button primary" type="submit">Send</button>
+          <p class="form-note">We keep what you send only to reply to you, and never share it. Ask us to delete it at any time. Prefer public? <a href="https://github.com/pacong12/davylamp/issues/new">Open an issue on GitHub</a>.</p>
+          <p class="form-result" data-result aria-live="polite"></p>
+        </form>
       </div>
     </div>
   </section>
@@ -607,6 +665,49 @@
         });
       }
     })();
+  </script>
+  <script type="module">
+    // The waitlist and the contact form post JSON to the site's Worker. Without JavaScript they do nothing,
+    // so the GitHub link stays as the fallback.
+    for (const form of document.querySelectorAll("form[data-form]")) {
+      const result = form.querySelector("[data-result]");
+      const button = form.querySelector("button[type=submit]");
+      const label = button.textContent;
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form));
+        result.className = "form-result";
+        const missing = [...form.querySelectorAll("[required]")].find((f) => !f.value.trim());
+        if (missing) {
+          result.classList.add("error");
+          result.textContent = `Fill in ${form.querySelector(`label[for="${missing.id}"]`)?.textContent.toLowerCase() ?? "every required field"}.`;
+          missing.focus();
+          return;
+        }
+        button.disabled = true;
+        button.textContent = "Sending";
+        try {
+          const res = await fetch(`/api/${form.dataset.form}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ...data, source: "landing" }),
+          });
+          const out = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(out.error || `The server answered ${res.status}.`);
+          result.classList.add("ok");
+          result.textContent = form.dataset.form === "waitlist"
+            ? "You are on the list. We will write once, when mainnet is live."
+            : "Sent. We reply within two working days.";
+          form.reset();
+        } catch (err) {
+          result.classList.add("error");
+          result.textContent = `${err.message} Nothing was saved.`;
+        } finally {
+          button.disabled = false;
+          button.textContent = label;
+        }
+      });
+    }
   </script>
   <script type="module">
     import { mountNavButton } from "/wallet.js";
