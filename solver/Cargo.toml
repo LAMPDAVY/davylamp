@@ -1,0 +1,15 @@
+[package]
+name = "davy-solve"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Reference solver for the Davy training ground: parallel Pollard rho with distinguished points on small a = 0 curves."
+publish = false
+
+# No dependencies on purpose: anyone can read the whole solver before running it.
+[dependencies]
+
+[profile.release]
+debug = false
+codegen-units = 1
+lto = true
