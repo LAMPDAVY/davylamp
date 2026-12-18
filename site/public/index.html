@@ -271,7 +271,7 @@
       <nav aria-label="Main">
         <a href="#lamp">The lamp</a>
         <a href="#index">The index</a>
-        <a class="keep" href="#testnet">Testnet</a>
+        <a class="keep" href="/try">Try the testnet</a>
         <a href="#timeline">Timeline</a>
         <a href="#changelog">Changelog</a>
         <a class="keep" href="/whitepaper">Whitepaper</a>
@@ -362,7 +362,7 @@
         <li data-rung="1"><span class="depth">192<small>bits</small></span><span class="what"><strong>Armed, level 2</strong><span>secp192k1. About 284,000 gas to verify.</span></span><span class="state">Intact<small data-live="r1">on testnet</small></span></li>
         <li data-rung="0"><span class="depth">160<small>bits</small></span><span class="what"><strong>Armed, level 1</strong><span>secp160k1. About 260,000 gas to verify. The first rung that moves the threat level.</span></span><span class="state">Intact<small data-live="r0">on testnet</small></span></li>
         <li class="faint"><span class="depth">112<small>to 128</small></span><span class="what"><strong>Warning</strong><span>Reachable classically at high cost. Raises a separate warning level, never the threat level.</span></span><span class="state">Not on testnet yet</span></li>
-        <li class="faint"><span class="depth">16<small>to 96</small></span><span class="what"><strong>Training</strong><span>Solvable today. A public leaderboard for testing tools.</span></span><span class="state">Coming to testnet</span></li>
+        <li class="faint"><span class="depth">16<small>to 96</small></span><span class="what"><strong>Training</strong><span>Eleven rungs, solvable today, in a separate contract that cannot touch any level. A public board for testing tools.</span></span><span class="state"><a href="/try">On testnet: try one</a></span></li>
       </ol>
       <p class="fine">Verification costs measured with Foundry on the published curve verifiers. Rung states are read from the Sepolia lamp when this page loads.</p>
 
@@ -436,6 +436,7 @@
             <tr><th scope="row">Relay to Robinhood Chain<small>Sepolia</small></th><td><a class="addr" href="https://sepolia.etherscan.io/address/0x38979eb08D79fA545D88fE077A38Fe0F676a83e2">0x38979eb08D79fA545D88fE077A38Fe0F676a83e2</a></td><td></td></tr>
             <tr><th scope="row">Copy<small>Arbitrum Sepolia</small></th><td><a class="addr" href="https://sepolia.arbiscan.io/address/0xD80760d0D52D41F6D7e552000b30321c78Cd4816">0xD80760d0D52D41F6D7e552000b30321c78Cd4816</a></td><td data-live="t-arb"></td></tr>
             <tr><th scope="row">Copy<small>Robinhood Chain testnet</small></th><td><a class="addr" href="https://explorer.testnet.chain.robinhood.com/address/0xD80760d0D52D41F6D7e552000b30321c78Cd4816">0xD80760d0D52D41F6D7e552000b30321c78Cd4816</a></td><td data-live="t-rh"></td></tr>
+            <tr><th scope="row">Training ground<small>Sepolia</small></th><td><a class="addr" href="https://sepolia.etherscan.io/address/0x9A266670Ab1C58f0BB7Ea9B94AeA1D839cD5A1AB">0x9A266670Ab1C58f0BB7Ea9B94AeA1D839cD5A1AB</a></td><td><a href="/try">try it</a></td></tr>
           </tbody>
         </table>
         <p>A keeper relays the level to both copies when it changes and at least once a week. Ask <a href="https://t.me/davykeeper_bot">@davykeeper_bot</a> on Telegram for <code>/status</code>, or read the <a href="https://davy-keeper.mutingudin12.workers.dev/status">keeper's status as JSON</a>. Testnet rungs carry no bounty, and none of this is audited yet.</p>
@@ -456,6 +457,14 @@
         <h2 id="changelog-heading">Changelog</h2>
         <p>What has shipped to the <a href="https://github.com/pacong12/davylamp">open repository</a>. Nothing is audited or on mainnet yet.</p>
         <ol class="changelog">
+          <li>
+            <time datetime="2026-12-18">18 December 2026</time>
+            <ul>
+              <li><strong>Training ground on Sepolia.</strong> Eleven solvable rungs from 16 to 96 bits, on curves fixed by a public rule and points derived from drand round 34924034. The contract checks every curve's order itself and cannot touch any level. <a href="https://github.com/pacong12/davylamp/commit/1b5d7b2">1b5d7b2</a></li>
+              <li><strong>Try the testnet.</strong> <a href="/try">A page</a> to connect a wallet, claim a rung and relay the lamp to its layer 2 copies yourself.</li>
+              <li><strong>Reference solver.</strong> <code>davy-solve</code>, parallel Pollard rho in Rust, solves 48 bits in under a second and 64 bits in minutes on a laptop. We used it for the first claim, on the 48-bit rung. <a href="https://github.com/pacong12/davylamp/commit/b16a85d">b16a85d</a></li>
+            </ul>
+          </li>
           <li>
             <time datetime="2026-12-17">17 December 2026</time>
             <ul>

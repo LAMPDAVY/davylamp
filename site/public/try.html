@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Try the Davy testnet</title>
+  <meta name="description" content="Solve a training rung, claim it with your wallet, and relay the lamp to its layer 2 copies, on Sepolia.">
+  <meta name="theme-color" content="#E4E8E3">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4c3 5 6 8 6 13a6 6 0 0 1-12 0c0-5 3-8 6-13z' fill='%232B54C9'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --lime: #E4E8E3;
+      --lime-deep: #D0D7D0;
+      --coal: #1E242B;
+      --coal-line: #35404A;
+      --ink: #17202B;
+      --ink-soft: #4A5560;
+      --brass: #9A7526;
+      --brass-lit: #D2AA55;
+      --flame: #2B54C9;
+      --flame-lit: #93ACF6;
+      --broken: #A8322A;
+      --ok: #3E6B3A;
+      --measure: 36rem;
+      --narrow: 'wdth' 70;
+      --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--lime); color: var(--ink);
+      font-family: 'Archivo', system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.6;
+      font-variant-numeric: tabular-nums;
+    }
+    a { color: var(--flame); text-underline-offset: 0.18em; }
+    a:hover { color: var(--ink); }
+    :focus-visible { outline: 3px solid var(--flame); outline-offset: 3px; border-radius: 2px; }
+    .wrap { max-width: 74rem; margin: 0 auto; padding: 0 1.5rem; }
+    h1, h2, .mark, .bits { font-variation-settings: var(--narrow); font-weight: 850; letter-spacing: -0.01em; }
+    h1 { font-size: clamp(2.8rem, 7vw, 5.2rem); line-height: 0.97; margin: 0 0 1.25rem; max-width: 12ch; }
+    h2 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1; margin: 0 0 1rem; }
+    h3 { font-weight: 700; font-size: 1.1rem; margin: 0 0 0.35rem; }
+    p { max-width: var(--measure); }
+    code, .mono { font-family: var(--mono); font-size: 0.9em; }
+
+    header.top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-top: 1.5rem; }
+    .mark { font-size: 1.6rem; text-decoration: none; color: var(--ink); }
+    nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; justify-content: flex-end; }
+    nav a { color: var(--ink-soft); text-decoration: none; }
+    nav a:hover, nav a[aria-current] { color: var(--ink); text-decoration: underline; }
+
+    .intro { padding: 3.5rem 0 2.5rem; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 3rem; align-items: end; }
+    .lede { font-size: 1.2rem; line-height: 1.5; margin: 0; }
+
+    /* The wallet panel: the one place that changes when you connect. */
+    .wallet { border-top: 3px solid var(--brass); padding-top: 1rem; }
+    .wallet dl { margin: 0 0 1rem; display: grid; gap: 0.35rem; font-size: 0.95rem; }
+    .wallet dl div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--lime-deep); padding-bottom: 0.35rem; }
+    .wallet dt { color: var(--ink-soft); }
+    .wallet dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+    .wallet .faucets { font-size: 0.9rem; color: var(--ink-soft); margin: 0.75rem 0 0; }
+
+    .button {
+      position: relative; isolation: isolate; overflow: hidden; display: inline-block; cursor: pointer;
+      padding: 0.7rem 1.15rem; border-radius: 4px; font: inherit; font-weight: 700; text-decoration: none;
+      border: 2px solid var(--ink); background: var(--ink); color: var(--lime);
+      transition: color 0.3s, border-color 0.3s, background 0.3s;
+    }
+    .button:hover:not(:disabled) { background: var(--flame); border-color: var(--flame); color: #fff; }
+    .button.quiet { background: transparent; color: var(--ink); }
+    .button.quiet:hover:not(:disabled) { background: var(--ink); color: var(--lime); border-color: var(--ink); }
+    .button.small { padding: 0.35rem 0.7rem; font-size: 0.9rem; border-width: 1.5px; }
+    .button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+    section { padding: 3.5rem 0; border-top: 1px solid var(--lime-deep); }
+    .fine { font-size: 0.9rem; color: var(--ink-soft); }
+
+    /* Rungs: one row each, opened to solve and claim. */
+    .rungs { list-style: none; margin: 1.5rem 0 0; padding: 0; border-left: 4px solid var(--brass); }
+    .rungs > li { border-bottom: 1px solid var(--lime-deep); }
+    .rung-head {
+      display: grid; grid-template-columns: 6.5rem 1fr 14rem 9.5rem; gap: 1.25rem; align-items: baseline;
+      padding: 0.9rem 0 0.9rem 1.25rem;
+    }
+    .rung-head .toggle { white-space: nowrap; justify-self: end; }
+    .bits { font-size: 2.4rem; line-height: 0.9; }
+    .bits small { font-size: 0.95rem; font-weight: 500; font-variation-settings: 'wdth' 100; color: var(--ink-soft); margin-left: 0.25rem; letter-spacing: 0; }
+    .work { color: var(--ink-soft); font-size: 0.95rem; }
+    .state { font-size: 0.95rem; }
+    .state.open { color: var(--flame); font-weight: 700; }
+    .state.solved { color: var(--ok); }
+    .state.solved a { color: inherit; }
+    .rungs li.is-solved .bits { color: #7E8A96; }
+    .rung-body { padding: 0 0 1.5rem 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
+    .rung-body[hidden] { display: none; }
+    .cmd {
+      margin: 0.5rem 0; padding: 0.9rem 1rem; background: var(--coal); color: #DDE3E8; border-radius: 4px;
+      font-family: var(--mono); font-size: 0.82rem; line-height: 1.6; overflow-x: auto; white-space: pre-wrap; word-break: break-all;
+    }
+    label { display: block; font-weight: 700; margin-bottom: 0.35rem; }
+    input[type="text"] {
+      width: 100%; font: inherit; font-family: var(--mono); font-size: 0.95rem; padding: 0.6rem 0.75rem;
+      border: 2px solid var(--ink-soft); border-radius: 4px; background: #F3F5F2; color: var(--ink);
+    }
+    input[type="text"]:focus { border-color: var(--flame); outline: none; }
+    .steps { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.4rem; font-size: 0.95rem; }
+    .steps li { display: grid; grid-template-columns: 1.5rem 1fr; gap: 0.5rem; color: var(--ink-soft); }
+    .steps li::before { content: '\25CB'; color: var(--ink-soft); }
+    .steps li[data-state="active"] { color: var(--ink); font-weight: 700; }
+    .steps li[data-state="active"]::before { content: '\25D4'; color: var(--flame); }
+    .steps li[data-state="done"] { color: var(--ok); }
+    .steps li[data-state="done"]::before { content: '\25CF'; color: var(--ok); }
+    .steps li[data-state="failed"] { color: var(--broken); }
+    .steps li[data-state="failed"]::before { content: '\2715'; color: var(--broken); }
+    .message { margin: 0.75rem 0 0; font-size: 0.95rem; }
+    .message.error { color: var(--broken); }
+
+    .board { width: 100%; border-collapse: collapse; margin-top: 1.25rem; }
+    .board th, .board td { text-align: left; padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--lime-deep); vertical-align: baseline; }
+    .board thead th { font-weight: 500; color: var(--ink-soft); font-size: 0.9rem; }
+    .board td.addr { font-family: var(--mono); font-size: 0.88rem; overflow-wrap: anywhere; }
+
+    .relays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; margin-top: 1.5rem; }
+    .relay { border-top: 3px solid var(--brass); padding-top: 1rem; }
+    .relay dl { margin: 0 0 1rem; display: grid; gap: 0.3rem; font-size: 0.95rem; }
+    .relay dl div { display: flex; justify-content: space-between; gap: 1rem; }
+    .relay dt { color: var(--ink-soft); }
+    .relay dd { margin: 0; text-align: right; }
+
+    footer { padding: 2rem 0 3rem; color: var(--ink-soft); font-size: 0.9rem; border-top: 1px solid var(--lime-deep); }
+
+    @media (max-width: 900px) {
+      .intro, .rung-body, .relays { grid-template-columns: 1fr; }
+      .rung-head { grid-template-columns: 5rem 1fr; gap: 0.3rem 1rem; }
+      .rung-head .work { grid-column: 2; }
+      .rung-head .state, .rung-head .toggle { grid-column: 1 / -1; justify-self: start; }
+      nav a:not(.keep) { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .button { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="mark" href="/">Davy</a>
+      <nav aria-label="Main">
+        <a href="/#lamp">The lamp</a>
+        <a href="/#index">The index</a>
+        <a class="keep" href="/try" aria-current="page">Try the testnet</a>
+        <a class="keep" href="/whitepaper">Whitepaper</a>
+        <a href="https://github.com/pacong12/davylamp">Code</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="intro">
+        <div>
+          <h1>Try the testnet</h1>
+          <p class="lede">Solve a training rung with your own tool, claim it from your wallet, and put your address on the board. Or push the lamp's level to its layer 2 copies yourself. Everything here runs on Sepolia, with test ETH only.</p>
+        </div>
+        <div class="wallet" aria-live="polite">
+          <dl>
+            <div><dt>Wallet</dt><dd data-w="address">not connected</dd></div>
+            <div><dt>Network</dt><dd data-w="network">none</dd></div>
+            <div><dt>Balance</dt><dd data-w="balance">none</dd></div>
+          </dl>
+          <div class="actions">
+            <button class="button" type="button" data-w="connect">Connect wallet</button>
+            <button class="button quiet" type="button" data-w="switch" hidden>Switch to Sepolia</button>
+          </div>
+          <p class="faucets">Need Sepolia ETH? <a href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia">Google Cloud faucet</a>, <a href="https://sepolia-faucet.pk910.de/">PoW faucet</a>. A claim costs well under 0.001 ETH.</p>
+          <p class="message error" data-w="error" hidden></p>
+        </div>
+      </div>
+
+      <section id="rungs" aria-labelledby="rungs-heading">
+        <h2 id="rungs-heading">Training rungs</h2>
+        <p>Each rung is a point Q on a small elliptic curve. Find k with k &times; G = Q and claim it. The points come from a drand beacon, so nobody, us included, knew any key in advance. Training rungs carry no bounty and never touch the lamp's threat level.</p>
+        <p class="fine">Contract <a class="mono" data-link="training" href="#">loading</a>. The reference solver, <a href="https://github.com/pacong12/davylamp/tree/main/solver">davy-solve</a>, takes the command shown under each rung: <code>cargo run --release --</code> followed by its arguments.</p>
+        <ol class="rungs" data-rungs aria-label="Training rungs, smallest first">
+          <li><div class="rung-head"><span class="work">Reading the rungs from Sepolia.</span></div></li>
+        </ol>
+      </section>
+
+      <section id="board" aria-labelledby="board-heading">
+        <h2 id="board-heading">Board</h2>
+        <p>Every solved rung, newest first, read from the contract's <code>RungSolved</code> events.</p>
+        <table class="board">
+          <thead><tr><th scope="col">Rung</th><th scope="col">Solver</th><th scope="col">Block</th></tr></thead>
+          <tbody data-board><tr><td colspan="3" class="fine">Reading events.</td></tr></tbody>
+        </table>
+      </section>
+
+      <section id="relay" aria-labelledby="relay-heading">
+        <h2 id="relay-heading">Relay the lamp</h2>
+        <p>The copies on layer 2 learn the lamp's level only when someone relays it from Sepolia through each chain's own messaging. Our keeper does it weekly, but anyone can. You pay the layer 2 fees; any excess is refunded to your address on that chain.</p>
+        <div class="relays" data-relays></div>
+      </section>
+    </main>
+
+    <footer>Davy testnet. Nothing here is audited, and testnet ETH has no value. <a href="/">Back to the lamp</a>.</footer>
+  </div>
+
+  <script type="module">
+    import {
+      createPublicClient, http, parseAbi, parseAbiItem, formatEther, formatGwei, encodeFunctionData, isAddress,
+    } from "https://cdn.jsdelivr.net/npm/viem@2.38.0/+esm";
+    import { sepolia, arbitrumSepolia } from "https://cdn.jsdelivr.net/npm/viem@2.38.0/chains/+esm";
+
+    // ------------------------------------------------------------------ deployment
+    const PROJECT_ID = "28bbe6b3b069cd1dad1b368a876706ce"; // Reown project id; public by design
+    const TRAINING = "0x9A266670Ab1C58f0BB7Ea9B94AeA1D839cD5A1AB";
+    const TRAINING_DEPLOY_BLOCK = 12361220n;
+    const LAMP = "0xc27aa7a0b2a53e72c5343Dc175ddb0027B29925a";
+    const MIRROR = "0xD80760d0D52D41F6D7e552000b30321c78Cd4816";
+    const EXPLORER = "https://sepolia.etherscan.io";
+    // For local testing only: ?rpc=<url> reads from another Sepolia node, such as an anvil fork.
+    const RPC = new URLSearchParams(location.search).get("rpc") || "https://ethereum-sepolia-rpc.publicnode.com";
+    const TARGETS = [
+      { name: "Arbitrum Sepolia", chainId: 421614, relay: "0xA6D0d4B078925FDD6B1ad3664AcA8aD82216c151",
+        inbox: "0xaAe29B0366299461418F5324a79Afc425BE5ae21", rpc: "https://sepolia-rollup.arbitrum.io/rpc",
+        explorer: "https://sepolia.arbiscan.io" },
+      { name: "Robinhood Chain testnet", chainId: 46630, relay: "0x38979eb08D79fA545D88fE077A38Fe0F676a83e2",
+        inbox: "0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4", rpc: "https://rpc.testnet.chain.robinhood.com",
+        explorer: "https://explorer.testnet.chain.robinhood.com" },
+    ];
+
+    const TRAINING_ABI = parseAbi([
+      "function rungCount() view returns (uint256)",
+      "function rung(uint8 rungId) view returns (((uint16 bits, (uint256 p, uint256 n, uint256 b, uint256 gx, uint256 gy) curve, uint256 counter, uint256 qx, uint256 qy) config, bool solved, uint64 solvedBlock, address solver))",
+      "function commitmentOf(uint8 rungId, uint256 k, address solver, bytes32 salt) view returns (bytes32)",
+      "function commitments(bytes32 commitment) view returns (uint64)",
+      "function commit(bytes32 commitment)",
+      "function reveal(uint8 rungId, uint256 k, bytes32 salt)",
+    ]);
+    const SOLVED_EVENT = parseAbiItem("event RungSolved(uint8 indexed rungId, uint16 bits, address indexed solver, uint64 solvedBlock)");
+    const RELAY_ABI = parseAbi([
+      "function payload() view returns (bytes)",
+      "function relay(uint256 maxSubmissionCost, uint256 gasLimit, uint256 maxFeePerGas) payable returns (uint256)",
+    ]);
+    const INBOX_ABI = parseAbi(["function calculateRetryableSubmissionFee(uint256 dataLength, uint256 baseFee) view returns (uint256)"]);
+    const MIRROR_ABI = parseAbi([
+      "function threatLevel() view returns (uint8)",
+      "function observedAt() view returns (uint64)",
+      "function L1_RELAY_ALIAS() view returns (address)",
+    ]);
+    const LAMP_ABI = parseAbi(["function threatLevel() view returns (uint8)"]);
+
+    const l1 = createPublicClient({ chain: sepolia, transport: http(RPC, { timeout: 12_000 }) });
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const el = (tag, attrs = {}, ...kids) => {
+      const e = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+      }
+      for (const k of kids) e.append(k);
+      return e;
+    };
+    const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+    const hx = (v) => `0x${v.toString(16)}`;
+    const ago = (s) => {
+      const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+      if (s < 3600) return rtf.format(-Math.round(s / 60), "minute");
+      if (s < 172800) return rtf.format(-Math.round(s / 3600), "hour");
+      return rtf.format(-Math.round(s / 86400), "day");
+    };
+
+    // ------------------------------------------------------------------ curve check, before any gas is spent
+    const mod = (a, m) => ((a % m) + m) % m;
+    function inv(a, m) {
+      let [r0, r1, s0, s1] = [mod(a, m), m, 1n, 0n];
+      while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; }
+      return mod(s0, m);
+    }
+    function add(P, Q, p) {
+      if (!P) return Q; if (!Q) return P;
+      if (P.x === Q.x && mod(P.y + Q.y, p) === 0n) return null;
+      const m = P.x === Q.x ? mod(3n * P.x * P.x * inv(2n * P.y, p), p) : mod((Q.y - P.y) * inv(Q.x - P.x, p), p);
+      const x = mod(m * m - P.x - Q.x, p);
+      return { x, y: mod(m * (P.x - x) - P.y, p) };
+    }
+    function keyFits(r, k) {
+      const c = r.config.curve;
+      if (k <= 0n || k >= c.n) return false;
+      let R = null, B = { x: c.gx, y: c.gy };
+      for (let e = k; e > 0n; e >>= 1n) { if (e & 1n) R = add(R, B, c.p); B = add(B, B, c.p); }
+      return R !== null && R.x === r.config.qx && R.y === r.config.qy;
+    }
+    function parseKey(s) {
+      s = s.trim().replace(/[_\s]/g, "");
+      if (!/^(0x[0-9a-fA-F]+|[0-9]+)$/.test(s)) return null;
+      return BigInt(s);
+    }
+
+    // ------------------------------------------------------------------ wallet (AppKit, loaded on demand)
+    const wallet = { kit: null, core: null, config: null, address: null, chainId: null };
+    const W = (k) => $(`[data-w="${k}"]`);
+    const showError = (msg) => { const e = W("error"); e.textContent = msg; e.hidden = !msg; };
+
+    async function loadKit() {
+      if (wallet.kit) return wallet.kit;
+      W("connect").disabled = true;
+      W("connect").textContent = "Loading wallets";
+      const { createAppKit, WagmiAdapter, WagmiCore, networks } =
+        await import("https://cdn.jsdelivr.net/npm/@reown/appkit-cdn@2.0.0/dist/appkit.js");
+      const nets = [networks.sepolia];
+      const adapter = new WagmiAdapter({ projectId: PROJECT_ID, networks: nets });
+      const kit = createAppKit({
+        adapters: [adapter],
+        networks: nets,
+        defaultNetwork: networks.sepolia,
+        projectId: PROJECT_ID,
+        metadata: { name: "Davy testnet", description: "Training rungs and the lamp relay on Sepolia", url: location.origin, icons: [] },
+        features: { analytics: false, email: false, socials: false, swaps: false, onramp: false, history: false, send: false },
+        themeMode: "light",
+        themeVariables: { "--w3m-accent": "#2B54C9", "--w3m-border-radius-master": "1px", "--w3m-font-family": "Archivo, system-ui, sans-serif" },
+      });
+      Object.assign(wallet, { kit, core: WagmiCore, config: adapter.wagmiConfig, sepolia: networks.sepolia });
+      kit.subscribeAccount((a) => { wallet.address = a?.isConnected ? a.address : null; render(); });
+      kit.subscribeNetwork((n) => { wallet.chainId = n?.chainId ? Number(n.chainId) : null; render(); });
+      W("connect").disabled = false;
+      return kit;
+    }
+
+    async function render() {
+      const connected = Boolean(wallet.address);
+      W("address").textContent = connected ? short(wallet.address) : "not connected";
+      W("connect").textContent = connected ? "Wallet" : "Connect wallet";
+      const onSepolia = wallet.chainId === sepolia.id;
+      W("network").textContent = !connected ? "none" : onSepolia ? "Sepolia" : `chain ${wallet.chainId}, not Sepolia`;
+      W("switch").hidden = !connected || onSepolia;
+      if (connected) {
+        const bal = await l1.getBalance({ address: wallet.address }).catch(() => null);
+        W("balance").textContent = bal === null ? "could not be read" : `${Number(formatEther(bal)).toFixed(4)} Sepolia ETH`;
+      } else W("balance").textContent = "none";
+      for (const b of document.querySelectorAll("[data-needs-wallet]")) b.disabled = !connected || !onSepolia;
+      for (const n of document.querySelectorAll("[data-wallet-hint]")) {
+        n.textContent = !connected ? "Connect a wallet to send this." : !onSepolia ? "Switch your wallet to Sepolia." : "";
+      }
+    }
+
+    W("connect").addEventListener("click", async () => {
+      showError("");
+      try { (await loadKit()).open(); } catch (e) { showError(`The wallet window could not load: ${e.message}`); W("connect").disabled = false; W("connect").textContent = "Connect wallet"; }
+    });
+    W("switch").addEventListener("click", async () => {
+      try { await wallet.kit.switchNetwork(wallet.sepolia); } catch (e) { showError(`Your wallet did not switch: ${e.shortMessage || e.message}`); }
+    });
+    // Restore a wallet connected on an earlier visit without waiting for a click.
+    if (Object.keys(localStorage).some((k) => k.startsWith("wagmi.") || k.startsWith("@appkit/"))) loadKit().catch(() => {});
+
+    async function send(request) {
+      if (!wallet.address) throw new Error("Connect a wallet first.");
+      if (wallet.chainId !== sepolia.id) throw new Error("Switch your wallet to Sepolia first.");
+      // Estimate on the node the page reads from, with a 30% margin: the relay's Inbox creates new storage,
+      // which Sepolia prices high, and a thin wallet estimate can run out of gas.
+      const estimate = await l1.estimateContractGas({ ...request, account: wallet.address });
+      const hash = await wallet.core.writeContract(wallet.config, { ...request, chainId: sepolia.id, gas: (estimate * 13n) / 10n });
+      const receipt = await l1.waitForTransactionReceipt({ hash, timeout: 300_000 });
+      if (receipt.status !== "success") throw new Error(`The transaction reverted: ${EXPLORER}/tx/${hash}`);
+      return receipt;
+    }
+    const why = (e) => e?.shortMessage || e?.details || e?.message || String(e);
+
+    // ------------------------------------------------------------------ rungs and claims
+    const rungs = [];
+    const justSolved = {}; // rung id -> reveal receipt, so the row keeps its confirmation after a refresh
+    const PENDING = "davy.training.pending"; // a commitment waiting for its reveal survives a reload
+    const pendingClaims = () => JSON.parse(localStorage.getItem(PENDING) || "{}");
+    const savePending = (all) => localStorage.setItem(PENDING, JSON.stringify(all));
+
+    function rungRow(id, r) {
+      const bits = r.config.bits;
+      const li = el("li", { class: r.solved ? "is-solved" : "" });
+      const state = r.solved
+        ? el("span", { class: "state solved" }, "Solved by ", el("a", { href: `${EXPLORER}/address/${r.solver}`, text: short(r.solver) }), ` at block ${r.solvedBlock}`)
+        : el("span", { class: "state open", text: "Open" });
+      const toggle = el("button", { class: "button quiet small toggle", type: "button", "aria-expanded": "false", text: r.solved ? "Details" : "Solve and claim" });
+      // Declared before use below; the toggle needs the body.
+      const head = el("div", { class: "rung-head" },
+        el("span", { class: "bits" }, String(bits), el("small", { text: "bits" })),
+        el("span", { class: "work" }, "About 2", el("sup", { text: String(bits / 2) }), " group operations for rho."),
+        state, toggle);
+      const c = r.config.curve;
+      const cmd = `davy-solve --p ${hx(c.p)} --n ${hx(c.n)} --b ${hx(c.b)} --gx ${hx(c.gx)} --gy ${hx(c.gy)} --qx ${hx(r.config.qx)} --qy ${hx(r.config.qy)}`;
+      const copy = el("button", { class: "button quiet small", type: "button", text: "Copy command" });
+      copy.addEventListener("click", async () => { await navigator.clipboard.writeText(cmd); copy.textContent = "Copied"; setTimeout(() => (copy.textContent = "Copy command"), 1500); });
+      const solveCol = el("div", {},
+        el("h3", { text: "The puzzle" }),
+        el("p", { class: "fine", text: `y² = x³ + ${c.b} over a ${bits}-bit prime p, with a group of prime order n. Find k between 1 and n − 1.` }),
+        el("div", { class: "cmd", text: cmd }), copy);
+      const body = el("div", { class: "rung-body", hidden: "" }, solveCol);
+      if (!r.solved) body.append(claimForm(id, r));
+      const mine = justSolved[id];
+      if (mine) {
+        body.append(el("div", {}, el("h3", { text: "Solved" }), el("p", { class: "message" },
+          `You solved this rung at block ${mine.blockNumber}. `, el("a", { href: `${EXPLORER}/tx/${mine.transactionHash}`, text: "See the reveal" }), ".")));
+        body.hidden = false;
+        toggle.setAttribute("aria-expanded", "true");
+      }
+      toggle.addEventListener("click", () => {
+        const open = body.hidden;
+        body.hidden = !open;
+        toggle.setAttribute("aria-expanded", String(open));
+      });
+      li.append(head, body);
+      return li;
+    }
+
+    function claimForm(id, r) {
+      const inputId = `key-${id}`;
+      const input = el("input", { type: "text", id: inputId, inputmode: "text", autocomplete: "off", spellcheck: "false", placeholder: "decimal or 0x hex" });
+      const button = el("button", { class: "button", type: "button", "data-needs-wallet": "", text: "Claim this rung" });
+      const hint = el("p", { class: "fine", "data-wallet-hint": "" });
+      const steps = el("ol", { class: "steps" },
+        el("li", { "data-step": "check", text: "Check the key here, before any gas is spent" }),
+        el("li", { "data-step": "commit", text: "Commit: a hash of the key and your address" }),
+        el("li", { "data-step": "wait", text: "Wait for the next block" }),
+        el("li", { "data-step": "reveal", text: "Reveal: the contract checks k × G = Q" }));
+      const message = el("p", { class: "message", "aria-live": "polite" });
+      const set = (step, state) => { const s = steps.querySelector(`[data-step="${step}"]`); if (s) s.dataset.state = state; };
+      const fail = (step, text) => { set(step, "failed"); message.className = "message error"; message.textContent = text; button.disabled = false; };
+
+      button.addEventListener("click", async () => {
+        message.textContent = ""; message.className = "message";
+        for (const s of steps.children) delete s.dataset.state;
+        const k = parseKey(input.value);
+        set("check", "active");
+        if (k === null) return fail("check", "Enter the key as a decimal number or 0x hex.");
+        if (!keyFits(r, k)) return fail("check", "That key does not give this rung's point, so nothing was sent.");
+        set("check", "done");
+        button.disabled = true;
+        const all = pendingClaims();
+        const key = `${TRAINING}:${id}:${wallet.address}`.toLowerCase();
+        let pending = all[key];
+        try {
+          if (!pending || BigInt(pending.k) !== k) {
+            set("commit", "active");
+            // The salt only has to stay secret until the reveal; the commitment also names the solver.
+            const saltHex = "0x" + [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+            const commitment = await l1.readContract({ address: TRAINING, abi: TRAINING_ABI, functionName: "commitmentOf", args: [id, k, wallet.address, saltHex] });
+            message.textContent = "Confirm the commit in your wallet.";
+            const receipt = await send({ address: TRAINING, abi: TRAINING_ABI, functionName: "commit", args: [commitment] });
+            pending = { k: k.toString(), salt: saltHex, block: receipt.blockNumber.toString() };
+            all[key] = pending; savePending(all);
+          }
+          set("commit", "done");
+          set("wait", "active");
+          message.textContent = "Waiting for the next block.";
+          while ((await l1.getBlockNumber()) <= BigInt(pending.block)) await new Promise((res) => setTimeout(res, 3000));
+          set("wait", "done");
+          set("reveal", "active");
+          message.textContent = "Confirm the reveal in your wallet.";
+          const receipt = await send({ address: TRAINING, abi: TRAINING_ABI, functionName: "reveal", args: [id, k, pending.salt] });
+          set("reveal", "done");
+          delete all[key]; savePending(all);
+          justSolved[id] = receipt;
+          refreshRungs();
+          refreshBoard();
+        } catch (e) {
+          const step = [...steps.children].find((s) => s.dataset.state === "active")?.dataset.step || "commit";
+          fail(step, `${why(e)}${pending ? " Your commitment is saved here; press Claim again to reveal." : ""}`);
+        }
+      });
+      return el("div", {}, el("h3", { text: "Claim it" }), el("label", { for: inputId, text: "Key k" }), input,
+        el("div", { class: "actions", style: "margin-top:0.75rem" }, button), hint, steps, message);
+    }
+
+    async function refreshRungs() {
+      const list = $("[data-rungs]");
+      try {
+        const count = Number(await l1.readContract({ address: TRAINING, abi: TRAINING_ABI, functionName: "rungCount" }));
+        const read = await Promise.all([...Array(count).keys()].map((i) => l1.readContract({ address: TRAINING, abi: TRAINING_ABI, functionName: "rung", args: [i] })));
+        rungs.splice(0, rungs.length, ...read);
+        list.replaceChildren(...read.map((r, i) => rungRow(i, r)));
+        render();
+      } catch (e) {
+        list.replaceChildren(el("li", {}, el("div", { class: "rung-head" }, el("span", { class: "work", text: `Sepolia could not be read just now (${why(e)}). Reload to try again.` }))));
+      }
+    }
+
+    async function refreshBoard() {
+      const body = $("[data-board]");
+      try {
+        const logs = await l1.getLogs({ address: TRAINING, event: SOLVED_EVENT, fromBlock: TRAINING_DEPLOY_BLOCK, toBlock: "latest" });
+        if (!logs.length) return body.replaceChildren(el("tr", {}, el("td", { colspan: "3", class: "fine", text: "No rung is solved yet." })));
+        body.replaceChildren(...logs.reverse().map((l) => el("tr", {},
+          el("td", { text: `${l.args.bits} bits` }),
+          el("td", { class: "addr" }, el("a", { href: `${EXPLORER}/address/${l.args.solver}`, text: l.args.solver })),
+          el("td", {}, el("a", { href: `${EXPLORER}/tx/${l.transactionHash}`, text: String(l.blockNumber) })))));
+      } catch (e) {
+        body.replaceChildren(el("tr", {}, el("td", { colspan: "3", class: "fine", text: `The events could not be read just now (${why(e)}).` })));
+      }
+    }
+
+    // ------------------------------------------------------------------ relay
+    // Same pricing as the keeper (keeper/src/chain.ts): the Inbox's submission fee at the current Sepolia base
+    // fee times 3, the mirror's update gas estimated on the L2 from the relay's alias plus 50%, L2 gas price times 3.
+    async function quote(t, l2) {
+      const [payload, block, alias] = await Promise.all([
+        l1.readContract({ address: t.relay, abi: RELAY_ABI, functionName: "payload" }),
+        l1.getBlock(),
+        l2.readContract({ address: MIRROR, abi: MIRROR_ABI, functionName: "L1_RELAY_ALIAS" }),
+      ]);
+      const baseFee = block.baseFeePerGas ?? (await l1.getGasPrice());
+      const [submission, gas, gasPrice] = await Promise.all([
+        l1.readContract({ address: t.inbox, abi: INBOX_ABI, functionName: "calculateRetryableSubmissionFee", args: [BigInt((payload.length - 2) / 2), baseFee] }),
+        l2.request({ method: "eth_estimateGas", params: [{ from: alias, to: MIRROR, data: payload }] }).then(BigInt),
+        l2.getGasPrice(),
+      ]);
+      const maxSubmissionCost = submission * 3n;
+      const gasLimit = (gas * 150n + 99n) / 100n;
+      const maxFeePerGas = gasPrice * 3n;
+      return { maxSubmissionCost, gasLimit, maxFeePerGas, value: maxSubmissionCost + gasLimit * maxFeePerGas };
+    }
+
+    async function setupRelays() {
+      const host = $("[data-relays]");
+      const lampLevel = l1.readContract({ address: LAMP, abi: LAMP_ABI, functionName: "threatLevel" }).catch(() => null);
+      for (const t of TARGETS) {
+        const chain = t.chainId === arbitrumSepolia.id ? arbitrumSepolia : { id: t.chainId, name: t.name, nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: [t.rpc] } } };
+        // One retry only: a layer 2 endpoint that is down should say so within seconds, not a minute.
+        const l2 = createPublicClient({ chain, transport: http(t.rpc, { timeout: 10_000, retryCount: 1 }) });
+        const dd = (k) => el("dd", { "data-r": k, text: "reading" });
+        const box = el("div", { class: "relay" },
+          el("h3", { text: t.name }),
+          el("dl", {},
+            el("div", {}, el("dt", { text: "Copy's level" }), dd("level")),
+            el("div", {}, el("dt", { text: "Last relayed" }), dd("fresh")),
+            el("div", {}, el("dt", { text: "Fee, at most" }), dd("fee"))));
+        const button = el("button", { class: "button", type: "button", "data-needs-wallet": "", text: `Relay to ${t.name}` });
+        const hint = el("p", { class: "fine", "data-wallet-hint": "" });
+        const msg = el("p", { class: "message", "aria-live": "polite" });
+        box.append(el("div", { class: "actions" }, button), hint, msg);
+        host.append(box);
+        const set = (k, v) => { box.querySelector(`[data-r="${k}"]`).textContent = v; };
+
+        const read = async () => {
+          const priced = quote(t, l2).then(
+            (f) => { set("fee", `${Number(formatEther(f.value)).toFixed(6)} ETH`); return f; },
+            () => { set("fee", "could not be priced"); return null; });
+          try {
+            const [level, at] = await Promise.all([
+              l2.readContract({ address: MIRROR, abi: MIRROR_ABI, functionName: "threatLevel" }),
+              l2.readContract({ address: MIRROR, abi: MIRROR_ABI, functionName: "observedAt" }),
+            ]);
+            const lamp = await lampLevel;
+            set("level", lamp === null ? `${level}` : `${level} (lamp: ${lamp})`);
+            set("fresh", at === 0n ? "never" : ago(Date.now() / 1000 - Number(at)));
+          } catch { set("level", "could not be read"); set("fresh", "could not be read"); }
+          return priced;
+        };
+        read();
+        button.addEventListener("click", async () => {
+          msg.className = "message"; msg.textContent = "Pricing the ticket.";
+          button.disabled = true;
+          try {
+            const f = await quote(t, l2);
+            msg.textContent = "Confirm the relay in your wallet.";
+            const receipt = await send({ address: t.relay, abi: RELAY_ABI, functionName: "relay", args: [f.maxSubmissionCost, f.gasLimit, f.maxFeePerGas], value: f.value });
+            msg.textContent = "";
+            msg.append("Sent. The copy updates when the ticket lands on the layer 2, usually within 15 minutes. ", el("a", { href: `${EXPLORER}/tx/${receipt.transactionHash}`, text: "See the transaction" }), ".");
+          } catch (e) {
+            msg.className = "message error"; msg.textContent = why(e);
+          } finally { render(); }
+        });
+      }
+    }
+
+    const link = $("[data-link='training']");
+    link.href = `${EXPLORER}/address/${TRAINING}`;
+    link.textContent = TRAINING;
+    refreshRungs();
+    refreshBoard();
+    setupRelays().then(render);
+    render();
+  </script>
+</body>
+</html>
