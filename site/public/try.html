@@ -53,6 +53,17 @@
     nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; justify-content: flex-end; }
     nav a { color: var(--ink-soft); text-decoration: none; }
     nav a:hover, nav a[aria-current] { color: var(--ink); text-decoration: underline; }
+    nav { align-items: baseline; }
+    /* The wallet button sits at the end of the navigation on every page. */
+    .nav-wallet {
+      font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+      padding: 0.3rem 0.8rem; border: 1.5px solid var(--ink); border-radius: 4px; background: transparent; color: var(--ink);
+      transition: background 0.25s, color 0.25s;
+    }
+    .nav-wallet:hover:not(:disabled) { background: var(--ink); color: var(--lime); }
+    .nav-wallet[data-connected="true"] { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-weight: 500; font-size: 0.85rem; }
+    .nav-wallet:disabled { opacity: 0.6; cursor: progress; }
+    @media (max-width: 600px) { nav a.keep.wide { display: none; } }
 
     .intro { padding: 3.5rem 0 2.5rem; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 3rem; align-items: end; }
     .lede { font-size: 1.2rem; line-height: 1.5; margin: 0; }
@@ -153,8 +164,9 @@
         <a href="/#lamp">The lamp</a>
         <a href="/#index">The index</a>
         <a class="keep" href="/try" aria-current="page">Try the testnet</a>
-        <a class="keep" href="/whitepaper">Whitepaper</a>
+        <a class="keep wide" href="/whitepaper">Whitepaper</a>
         <a href="https://github.com/pacong12/davylamp">Code</a>
+        <button class="nav-wallet" type="button" data-nav-wallet>Connect wallet</button>
       </nav>
     </header>
 
@@ -204,7 +216,7 @@
       </section>
     </main>
 
-    <footer>Davy testnet. Nothing here is audited, and testnet ETH has no value. <a href="/">Back to the lamp</a>.</footer>
+    <footer>Davy testnet. Nothing here is audited, and testnet ETH has no value. <a href="/">Back to the lamp</a>, or read the <a href="/whitepaper">whitepaper</a>.</footer>
   </div>
 
   <script type="module">
@@ -212,9 +224,9 @@
       createPublicClient, http, parseAbi, parseAbiItem, formatEther, formatGwei, encodeFunctionData, isAddress,
     } from "https://cdn.jsdelivr.net/npm/viem@2.38.0/+esm";
     import { sepolia, arbitrumSepolia } from "https://cdn.jsdelivr.net/npm/viem@2.38.0/chains/+esm";
+    import { wallet, onChange, openWallet, mountNavButton } from "/wallet.js";
 
     // ------------------------------------------------------------------ deployment
-    const PROJECT_ID = "28bbe6b3b069cd1dad1b368a876706ce"; // Reown project id; public by design
     const TRAINING = "0x9A266670Ab1C58f0BB7Ea9B94AeA1D839cD5A1AB";
     const TRAINING_DEPLOY_BLOCK = 12361220n;
     const LAMP = "0xc27aa7a0b2a53e72c5343Dc175ddb0027B29925a";
@@ -298,40 +310,15 @@
       return BigInt(s);
     }
 
-    // ------------------------------------------------------------------ wallet (AppKit, loaded on demand)
-    const wallet = { kit: null, core: null, config: null, address: null, chainId: null };
+    // ------------------------------------------------------------------ wallet (shared with every page: /wallet.js)
     const W = (k) => $(`[data-w="${k}"]`);
     const showError = (msg) => { const e = W("error"); e.textContent = msg; e.hidden = !msg; };
-
-    async function loadKit() {
-      if (wallet.kit) return wallet.kit;
-      W("connect").disabled = true;
-      W("connect").textContent = "Loading wallets";
-      const { createAppKit, WagmiAdapter, WagmiCore, networks } =
-        await import("https://cdn.jsdelivr.net/npm/@reown/appkit-cdn@2.0.0/dist/appkit.js");
-      const nets = [networks.sepolia];
-      const adapter = new WagmiAdapter({ projectId: PROJECT_ID, networks: nets });
-      const kit = createAppKit({
-        adapters: [adapter],
-        networks: nets,
-        defaultNetwork: networks.sepolia,
-        projectId: PROJECT_ID,
-        metadata: { name: "Davy testnet", description: "Training rungs and the lamp relay on Sepolia", url: location.origin, icons: [] },
-        features: { analytics: false, email: false, socials: false, swaps: false, onramp: false, history: false, send: false },
-        themeMode: "light",
-        themeVariables: { "--w3m-accent": "#2B54C9", "--w3m-border-radius-master": "1px", "--w3m-font-family": "Archivo, system-ui, sans-serif" },
-      });
-      Object.assign(wallet, { kit, core: WagmiCore, config: adapter.wagmiConfig, sepolia: networks.sepolia });
-      kit.subscribeAccount((a) => { wallet.address = a?.isConnected ? a.address : null; render(); });
-      kit.subscribeNetwork((n) => { wallet.chainId = n?.chainId ? Number(n.chainId) : null; render(); });
-      W("connect").disabled = false;
-      return kit;
-    }
 
     async function render() {
       const connected = Boolean(wallet.address);
       W("address").textContent = connected ? short(wallet.address) : "not connected";
-      W("connect").textContent = connected ? "Wallet" : "Connect wallet";
+      W("connect").textContent = wallet.loading ? "Loading wallets" : connected ? "Wallet" : "Connect wallet";
+      W("connect").disabled = wallet.loading;
       const onSepolia = wallet.chainId === sepolia.id;
       W("network").textContent = !connected ? "none" : onSepolia ? "Sepolia" : `chain ${wallet.chainId}, not Sepolia`;
       W("switch").hidden = !connected || onSepolia;
@@ -347,13 +334,12 @@
 
     W("connect").addEventListener("click", async () => {
       showError("");
-      try { (await loadKit()).open(); } catch (e) { showError(`The wallet window could not load: ${e.message}`); W("connect").disabled = false; W("connect").textContent = "Connect wallet"; }
+      try { await openWallet(); } catch (e) { showError(`The wallet window could not load: ${e.message}`); }
     });
     W("switch").addEventListener("click", async () => {
       try { await wallet.kit.switchNetwork(wallet.sepolia); } catch (e) { showError(`Your wallet did not switch: ${e.shortMessage || e.message}`); }
     });
-    // Restore a wallet connected on an earlier visit without waiting for a click.
-    if (Object.keys(localStorage).some((k) => k.startsWith("wagmi.") || k.startsWith("@appkit/"))) loadKit().catch(() => {});
+    mountNavButton($("[data-nav-wallet]"));
 
     async function send(request) {
       if (!wallet.address) throw new Error("Connect a wallet first.");
@@ -579,7 +565,7 @@
     refreshRungs();
     refreshBoard();
     setupRelays().then(render);
-    render();
+    onChange(() => render());
   </script>
 </body>
 </html>

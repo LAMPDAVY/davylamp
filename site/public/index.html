@@ -62,6 +62,17 @@
     nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; justify-content: flex-end; }
     nav a { color: var(--ink-soft); text-decoration: none; }
     nav a:hover { color: var(--ink); text-decoration: underline; }
+    nav { align-items: baseline; }
+    /* The wallet button sits at the end of the navigation on every page. */
+    .nav-wallet {
+      font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+      padding: 0.3rem 0.8rem; border: 1.5px solid var(--ink); border-radius: 4px; background: transparent; color: var(--ink);
+      transition: background 0.25s, color 0.25s;
+    }
+    .nav-wallet:hover:not(:disabled) { background: var(--ink); color: var(--lime); }
+    .nav-wallet[data-connected="true"] { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-weight: 500; font-size: 0.85rem; }
+    .nav-wallet:disabled { opacity: 0.6; cursor: progress; }
+    @media (max-width: 600px) { nav a.keep.wide { display: none; } }
 
     /* The header and hero sit in mine air: a slow gas the lamp lights and the pointer stirs. */
     body { position: relative; isolation: isolate; }
@@ -274,8 +285,9 @@
         <a class="keep" href="/try">Try the testnet</a>
         <a href="#timeline">Timeline</a>
         <a href="#changelog">Changelog</a>
-        <a class="keep" href="/whitepaper">Whitepaper</a>
+        <a class="keep wide" href="/whitepaper">Whitepaper</a>
         <a href="https://github.com/pacong12/davylamp">Code</a>
+        <button class="nav-wallet" type="button" data-nav-wallet>Connect wallet</button>
       </nav>
     </header>
   </div>
@@ -595,6 +607,10 @@
         });
       }
     })();
+  </script>
+  <script type="module">
+    import { mountNavButton } from "/wallet.js";
+    mountNavButton(document.querySelector("[data-nav-wallet]"));
   </script>
   <script type="importmap">
     { "imports": {
