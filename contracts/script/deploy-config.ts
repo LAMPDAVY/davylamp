@@ -110,7 +110,7 @@ export function create3Address(deployer: Address, s: Hex): Address {
   return getContractAddress({ opcode: 'CREATE', from: proxy, nonce: 1n })
 }
 
-async function fetchRound(round: bigint): Promise<string> {
+export async function fetchRound(round: bigint): Promise<string> {
   const known = ROUNDS.find((r) => r.round === round)
   if (known) return known.signature
   const res = await fetch(`https://api.drand.sh/${QUICKNET.chainHash}/public/${round}`)
