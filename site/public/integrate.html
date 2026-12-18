@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Integrate the Davy Lamp</title>
+  <meta name="description" content="Gate your contract on the Davy Lamp's threat level in four steps, and watch the guard work on a live testnet copy.">
+  <meta name="theme-color" content="#E4E8E3">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4c3 5 6 8 6 13a6 6 0 0 1-12 0c0-5 3-8 6-13z' fill='%232B54C9'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --lime: #E4E8E3;
+      --lime-deep: #D0D7D0;
+      --coal: #1E242B;
+      --coal-line: #35404A;
+      --ink: #17202B;
+      --ink-soft: #4A5560;
+      --brass: #9A7526;
+      --brass-lit: #D2AA55;
+      --flame: #2B54C9;
+      --flame-lit: #93ACF6;
+      --broken: #A8322A;
+      --ok: #3E6B3A;
+      --measure: 38rem;
+      --narrow: 'wdth' 70;
+      --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--lime); color: var(--ink);
+      font-family: 'Archivo', system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.6;
+      font-variant-numeric: tabular-nums;
+    }
+    a { color: var(--flame); text-underline-offset: 0.18em; }
+    a:hover { color: var(--ink); }
+    :focus-visible { outline: 3px solid var(--flame); outline-offset: 3px; border-radius: 2px; }
+    .wrap { max-width: 74rem; margin: 0 auto; padding: 0 1.5rem; }
+    h1, h2, .mark, .step-no { font-variation-settings: var(--narrow); font-weight: 850; letter-spacing: -0.01em; }
+    h1 { font-size: clamp(2.8rem, 7vw, 5.2rem); line-height: 0.97; margin: 0 0 1.25rem; max-width: 13ch; }
+    h2 { font-size: clamp(1.9rem, 3.6vw, 2.7rem); line-height: 1; margin: 0 0 0.9rem; }
+    h3 { font-weight: 700; font-size: 1.1rem; margin: 1.5rem 0 0.4rem; }
+    p, li { max-width: var(--measure); }
+    code { font-family: var(--mono); font-size: 0.88em; background: var(--lime-deep); padding: 0.05em 0.3em; border-radius: 3px; }
+
+    header.top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-top: 1.5rem; }
+    .mark { font-size: 1.6rem; text-decoration: none; color: var(--ink); }
+    nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; justify-content: flex-end; align-items: baseline; }
+    nav a { color: var(--ink-soft); text-decoration: none; }
+    nav a:hover, nav a[aria-current] { color: var(--ink); text-decoration: underline; }
+    .nav-wallet {
+      font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+      padding: 0.3rem 0.8rem; border: 1.5px solid var(--ink); border-radius: 4px; background: transparent; color: var(--ink);
+      transition: background 0.25s, color 0.25s;
+    }
+    .nav-wallet:hover:not(:disabled) { background: var(--ink); color: var(--lime); }
+    .nav-wallet[data-connected="true"] { font-family: var(--mono); font-weight: 500; font-size: 0.85rem; }
+    .nav-wallet:disabled { opacity: 0.6; cursor: progress; }
+
+    .intro { padding: 3.5rem 0 2.5rem; }
+    .lede { font-size: 1.2rem; line-height: 1.5; margin: 0; }
+
+    /* Steps: a real sequence. The number sits in the margin, like the depth marks on the landing page. */
+    .step { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 1.5rem; padding: 3rem 0; border-top: 1px solid var(--lime-deep); }
+    .step-no { font-size: 3.4rem; line-height: 0.85; color: var(--brass); }
+    .step-body { min-width: 0; }
+
+    .signals { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+    .signals th, .signals td { text-align: left; padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--lime-deep); vertical-align: baseline; }
+    .signals thead th { font-weight: 500; color: var(--ink-soft); font-size: 0.9rem; }
+    .signals .addr { font-family: var(--mono); font-size: 0.88rem; overflow-wrap: anywhere; }
+    .signals small { display: block; color: var(--ink-soft); font-weight: 400; }
+
+    .code { position: relative; margin: 0.75rem 0 1rem; }
+    .code pre {
+      margin: 0; padding: 1.1rem 1.25rem; background: var(--coal); color: #DDE3E8; border-radius: 4px;
+      font-family: var(--mono); font-size: 0.85rem; line-height: 1.65; overflow-x: auto; tab-size: 4;
+    }
+    .code pre .c { color: #8C99A6; }
+    .code pre .k { color: var(--brass-lit); }
+    .code pre .m { color: var(--flame-lit); }
+    .copy {
+      position: absolute; top: 0.6rem; right: 0.6rem; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      padding: 0.2rem 0.55rem; border-radius: 3px; border: 1px solid var(--coal-line); background: #2A323B; color: #DDE3E8;
+    }
+    .copy:hover { background: #35404A; }
+    .note { font-size: 0.95rem; color: var(--ink-soft); }
+
+    /* The live demo: the one dark band, as the shaft on the landing page. */
+    .demo { background: var(--coal); color: var(--lime); padding: 4rem 0; }
+    .demo h2, .demo h3 { color: #fff; }
+    .demo p { color: #BCC6CF; }
+    .demo a { color: var(--flame-lit); }
+    .demo code { background: #2A323B; color: #DDE3E8; }
+    .demo-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 3rem; margin-top: 2rem; }
+    .chains { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 1.25rem; }
+    .chains button, .runs button {
+      font: inherit; font-weight: 700; cursor: pointer; padding: 0.55rem 0.95rem; border-radius: 4px;
+      border: 1.5px solid #5B6875; background: transparent; color: #DDE3E8;
+    }
+    .chains button[aria-pressed="true"] { border-color: var(--brass-lit); color: #fff; background: #2A323B; }
+    .runs { display: grid; gap: 0.6rem; }
+    .runs button { text-align: left; display: grid; gap: 0.1rem; }
+    .runs button span { font-weight: 400; font-size: 0.9rem; color: #9AA6B2; }
+    .runs button:hover, .chains button:hover { border-color: #DDE3E8; }
+    .state { margin: 0; display: grid; gap: 0.35rem; font-size: 0.95rem; }
+    .state div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--coal-line); padding-bottom: 0.35rem; }
+    .state dt { color: #9AA6B2; }
+    .state dd { margin: 0; text-align: right; }
+    .result { margin-top: 1.25rem; border-left: 4px solid #5B6875; padding: 0.75rem 1rem; background: #242B33; }
+    .result h3 { margin: 0 0 0.3rem; font-size: 1.05rem; }
+    .result.ok { border-color: #7DBA74; }
+    .result.ok h3 { color: #A8D9A0; }
+    .result.blocked { border-color: #F09A90; }
+    .result.blocked h3 { color: #F6B8B0; }
+    .result p { margin: 0.2rem 0; }
+    .result pre { margin: 0.75rem 0 0; font-family: var(--mono); font-size: 0.78rem; line-height: 1.55; color: #BCC6CF; white-space: pre-wrap; word-break: break-all; }
+
+    .contact-cta { padding: 3.5rem 0; border-top: 6px solid var(--brass); }
+    .button {
+      display: inline-block; padding: 0.75rem 1.2rem; border-radius: 4px; font-weight: 700; text-decoration: none;
+      border: 2px solid var(--ink); background: var(--ink); color: var(--lime); transition: background 0.25s, border-color 0.25s;
+    }
+    .button:hover { background: var(--flame); border-color: var(--flame); color: #fff; }
+
+    footer { padding: 2rem 0 3rem; color: var(--ink-soft); font-size: 0.9rem; border-top: 1px solid var(--lime-deep); }
+
+    @media (max-width: 900px) {
+      .demo-grid { grid-template-columns: 1fr; }
+      .step { grid-template-columns: 1fr; gap: 0.5rem; }
+      .signals thead { display: none; }
+      .signals th, .signals td { display: block; padding-right: 0; }
+      .signals tbody th { border-bottom: 0; padding-bottom: 0.1rem; }
+      .signals td:first-of-type { border-bottom: 0; padding: 0; }
+      nav a:not(.keep) { display: none; }
+    }
+    @media (max-width: 600px) { nav a.keep.wide { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="mark" href="/">Davy</a>
+      <nav aria-label="Main">
+        <a href="/#lamp">The lamp</a>
+        <a class="keep" href="/try">Try the testnet</a>
+        <a class="keep wide" href="/integrate" aria-current="page">Integrate</a>
+        <a class="keep wide" href="/whitepaper">Whitepaper</a>
+        <a href="https://github.com/pacong12/davylamp">Code</a>
+        <button class="nav-wallet" type="button" data-nav-wallet>Connect wallet</button>
+      </nav>
+    </header>
+
+    <main>
+      <div class="intro">
+        <h1>Add the lamp to your contract</h1>
+        <p class="lede">One modifier stops the functions that trust an ECDSA signature as soon as the lamp trips: when someone breaks its 160-bit key, out of reach for any classical computer, the first evidence that elliptic-curve keys are starting to fall. Four steps, about ten lines of Solidity, and a live copy on two testnets to try it against.</p>
+      </div>
+
+      <section class="step" aria-labelledby="s1">
+        <div class="step-no" aria-hidden="true">1</div>
+        <div class="step-body">
+          <h2 id="s1">Pick the signal for your chain</h2>
+          <p>On Ethereum, read the lamp itself. On a layer 2, read its copy, which the lamp's level reaches through the chain's own messaging, with a timestamp so your contract can refuse a copy that has gone quiet.</p>
+          <table class="signals">
+            <thead><tr><th scope="col">Chain</th><th scope="col">Signal</th><th scope="col">maxAge</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Sepolia<small>the lamp</small></th><td class="addr">0xc27aa7a0b2a53e72c5343Dc175ddb0027B29925a</td><td>0</td></tr>
+              <tr><th scope="row">Arbitrum Sepolia<small>copy</small></th><td class="addr">0xD80760d0D52D41F6D7e552000b30321c78Cd4816</td><td>14 days</td></tr>
+              <tr><th scope="row">Robinhood Chain testnet<small>copy</small></th><td class="addr">0xD80760d0D52D41F6D7e552000b30321c78Cd4816</td><td>14 days</td></tr>
+            </tbody>
+          </table>
+          <p class="note">Mainnet addresses on Ethereum, Arbitrum One and Robinhood Chain follow the external audit, in March 2027. They will be fixed in advance and listed here; nothing about your code changes but the address.</p>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s2">
+        <div class="step-no" aria-hidden="true">2</div>
+        <div class="step-body">
+          <h2 id="s2">Inherit the guard</h2>
+          <p>With Foundry, install the repository and map its contracts. The guard needs Solidity 0.8.30 or later and nothing else.</p>
+          <div class="code"><pre>forge install pacong12/davylamp
+echo 'davy/=lib/davylamp/contracts/src/' &gt;&gt; remappings.txt</pre></div>
+          <p>Then inherit <code>DavyGuard</code>, pass the signal and the maximum age, and put <code>whenThreatBelow(1)</code> on every function an ECDSA key authorises: withdrawals, transfers out, upgrades, role changes.</p>
+          <div class="code"><pre><span class="k">import</span> {DavyGuard} <span class="k">from</span> <span class="m">"davy/guard/DavyGuard.sol"</span>;
+<span class="k">import</span> {IDavyLampSignal} <span class="k">from</span> <span class="m">"davy/interfaces/IDavyLampSignal.sol"</span>;
+
+<span class="k">contract</span> MyVault <span class="k">is</span> DavyGuard {
+    <span class="c">// Arbitrum Sepolia copy; on Ethereum pass the lamp and 0.</span>
+    <span class="k">constructor</span>() DavyGuard(IDavyLampSignal(<span class="m">0xD80760d0D52D41F6D7e552000b30321c78Cd4816</span>), <span class="m">14 days</span>) {}
+
+    <span class="k">function</span> withdraw(<span class="k">address</span> to, <span class="k">uint256</span> amount) <span class="k">external</span> whenThreatBelow(<span class="m">1</span>) {
+        <span class="c">// ... your existing logic, unchanged</span>
+    }
+}</pre></div>
+          <h3>What the guard does</h3>
+          <ul>
+            <li>Reverts with <code>DavyThreat(level, limit)</code> once the threat level reaches the limit. Level 1 means the 160-bit armed rung fell, the earliest sign the lamp gives; levels never go down.</li>
+            <li>On a layer 2, reverts with <code>DavySignalStale()</code> when the copy has not heard from Ethereum within <code>maxAge</code>, so a relay that stopped cannot hide a trip. The keeper relays at least weekly; 14 days leaves room.</li>
+            <li>Fails closed: a signal that reverts or has no code blocks the call too.</li>
+            <li>Reads <code>threatLevel</code> only. <code>warningLevel</code> comes from rungs within classical reach and must never gate anything.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s3">
+        <div class="step-no" aria-hidden="true">3</div>
+        <div class="step-body">
+          <h2 id="s3">Keep one door open</h2>
+          <p>Stopping ECDSA-authorised calls protects funds only if their owners can still leave another way. Give users an exit that a quantum computer cannot forge, and leave it unguarded, or open it with <code>whenThreatAtLeast(1)</code> once the lamp trips.</p>
+          <p>The example vault does this with a hash commitment: at deposit each user commits to <code>keccak256(secret, destination)</code>; recovery reveals the secret and pays only to that destination, so a front-runner who copies the secret can only send the funds where the owner already chose. Hash preimages are not weakened by Shor's algorithm. <a href="https://github.com/pacong12/davylamp/blob/main/contracts/src/examples/GuardedVault.sol">Read GuardedVault.sol</a>, about seventy lines.</p>
+          <p class="note">For a Safe, use the transaction guard instead of a modifier: once the lamp trips, owners can only queue transactions into a timelock, where a forged one can be cancelled. <a href="https://github.com/pacong12/davylamp/blob/main/contracts/src/integrations/safe/DavySafeGuard.sol">DavySafeGuard.sol</a>.</p>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s4">
+        <div class="step-no" aria-hidden="true">4</div>
+        <div class="step-body">
+          <h2 id="s4">Test both outcomes</h2>
+          <p>Mock the signal in your own Foundry tests, so you see the guarded call pass today and stop the day the lamp trips, or the day its copy goes quiet.</p>
+          <div class="code"><pre><span class="k">address</span> <span class="k">constant</span> SIGNAL = <span class="m">0xD80760d0D52D41F6D7e552000b30321c78Cd4816</span>;
+
+<span class="k">function</span> test_withdrawStopsWhenTheLampTrips() <span class="k">public</span> {
+    vm.etch(SIGNAL, <span class="m">hex"00"</span>); <span class="c">// any code, so calls reach the mocks</span>
+    vm.mockCall(SIGNAL, <span class="k">abi</span>.encodeWithSignature(<span class="m">"isFresh(uint256)"</span>), <span class="k">abi</span>.encode(<span class="k">true</span>));
+    vm.mockCall(SIGNAL, <span class="k">abi</span>.encodeWithSignature(<span class="m">"threatLevel()"</span>), <span class="k">abi</span>.encode(<span class="k">uint8</span>(<span class="m">1</span>)));
+    vm.expectRevert(<span class="k">abi</span>.encodeWithSelector(DavyGuard.DavyThreat.selector, <span class="m">1</span>, <span class="m">1</span>));
+    vault.withdraw(user, <span class="m">1 ether</span>);
+}</pre></div>
+          <p>Against a live copy you can do the same without a mock: <code>eth_call</code> with a state override that sets the copy's first storage slot. The demo below does exactly that.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <section class="demo" aria-labelledby="demo-heading">
+    <div class="wrap">
+      <h2 id="demo-heading">Watch the guard on a live copy</h2>
+      <p>The example vault is deployed at <a class="mono" data-vault-link href="https://sepolia.arbiscan.io/address/0xA66D7FF0ffb0504905eeEcA48Ff1Fb06E19f16D8">0xA66D7FF0ffb0504905eeEcA48Ff1Fb06E19f16D8</a> on both testnets, reading the copy with a 14-day <code>maxAge</code>. Each button below runs <code>withdraw</code> as a read-only call: no wallet, no gas, nothing sent. The last two change the copy's state for that one call only.</p>
+      <div class="demo-grid">
+        <div>
+          <div class="chains" role="group" aria-label="Chain">
+            <button type="button" data-chain="arb" aria-pressed="true">Arbitrum Sepolia</button>
+            <button type="button" data-chain="rh" aria-pressed="false">Robinhood testnet</button>
+          </div>
+          <dl class="state" aria-live="polite">
+            <div><dt>Copy's threat level</dt><dd data-s="threat">reading</dd></div>
+            <div><dt>Last heard from Ethereum</dt><dd data-s="observed">reading</dd></div>
+            <div><dt>Fresh within 14 days</dt><dd data-s="fresh">reading</dd></div>
+          </dl>
+        </div>
+        <div>
+          <div class="runs">
+            <button type="button" data-run="now">Withdraw now<span>As the copy stands today.</span></button>
+            <button type="button" data-run="trip">Withdraw after the lamp trips<span>The copy's threat level set to 1 for this call.</span></button>
+            <button type="button" data-run="stale">Withdraw from a silent copy<span>The copy's last observation set to 1970 for this call.</span></button>
+          </div>
+          <div class="result" data-result hidden aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="contact-cta" aria-labelledby="cta">
+      <h2 id="cta">Integrating? Tell us</h2>
+      <p>We will review your integration before mainnet, list it if you want, and warn you first if anything about the signal changes. The first outside integration on testnet is also one of the conditions we set ourselves before the audit.</p>
+      <a class="button" href="/#contact">Tell us what you are building</a>
+    </section>
+    <footer>Davy. Testnet only; nothing here is audited. <a href="/">Back to the lamp</a>.</footer>
+  </div>
+
+  <script type="module">
+    import { mountNavButton } from "/wallet.js";
+    mountNavButton(document.querySelector("[data-nav-wallet]"));
+  </script>
+  <script type="module">
+    import { createPublicClient, http, fallback, parseAbi, encodeFunctionData, decodeErrorResult, toHex, pad } from "https://cdn.jsdelivr.net/npm/viem@2.38.0/+esm";
+
+    const VAULT = "0xA66D7FF0ffb0504905eeEcA48Ff1Fb06E19f16D8";
+    const COPY = "0xD80760d0D52D41F6D7e552000b30321c78Cd4816";
+    const CALLER = "0x000000000000000000000000000000000000dEaD"; // any address: the call is read-only
+    const MAX_AGE = 14n * 86400n;
+    const CHAINS = {
+      arb: { id: 421614, explorer: "https://sepolia.arbiscan.io", rpcs: ["https://sepolia-rollup.arbitrum.io/rpc", "https://arbitrum-sepolia-rpc.publicnode.com", "https://arbitrum-sepolia.drpc.org"] },
+      rh: { id: 46630, explorer: "https://explorer.testnet.chain.robinhood.com", rpcs: ["https://robinhood-testnet.drpc.org", "https://46630.rpc.thirdweb.com", "https://rpc.testnet.chain.robinhood.com"] },
+    };
+    const COPY_ABI = parseAbi(["function threatLevel() view returns (uint8)", "function observedAt() view returns (uint64)", "function isFresh(uint256) view returns (bool)"]);
+    const VAULT_ABI = parseAbi([
+      "function withdraw(address to, uint256 amount)",
+      "error DavyThreat(uint8 threatLevel, uint8 limit)",
+      "error DavySignalStale()",
+    ]);
+    const SLOT0 = pad("0x0", { size: 32 });
+    const $ = (s) => document.querySelector(s);
+    const set = (k, v) => { $(`[data-s="${k}"]`).textContent = v; };
+    const ago = (s) => {
+      const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+      if (s < 3600) return rtf.format(-Math.round(s / 60), "minute");
+      if (s < 172800) return rtf.format(-Math.round(s / 3600), "hour");
+      return rtf.format(-Math.round(s / 86400), "day");
+    };
+
+    let chain = "arb", client;
+    const clientFor = (key) => createPublicClient({ transport: fallback(CHAINS[key].rpcs.map((u) => http(u, { timeout: 6000, retryCount: 0 }))) });
+
+    async function readState() {
+      for (const k of ["threat", "observed", "fresh"]) set(k, "reading");
+      try {
+        const [t, at, fresh] = await Promise.all([
+          client.readContract({ address: COPY, abi: COPY_ABI, functionName: "threatLevel" }),
+          client.readContract({ address: COPY, abi: COPY_ABI, functionName: "observedAt" }),
+          client.readContract({ address: COPY, abi: COPY_ABI, functionName: "isFresh", args: [MAX_AGE] }),
+        ]);
+        set("threat", String(t));
+        set("observed", at === 0n ? "never" : ago(Date.now() / 1000 - Number(at)));
+        set("fresh", fresh ? "yes" : "no");
+      } catch {
+        for (const k of ["threat", "observed", "fresh"]) set(k, "could not be read");
+      }
+    }
+
+    // The copy packs threatLevel in byte 0 and observedAt in bytes 10 to 17 of storage slot 0.
+    async function overrideFor(kind) {
+      if (kind === "now") return undefined;
+      const slot = BigInt(await client.getStorageAt({ address: COPY, slot: SLOT0 }));
+      let v = slot;
+      if (kind === "trip") v = (slot & ~0xffn) | 1n;
+      if (kind === "stale") v = (slot & ~(((1n << 64n) - 1n) << 80n)) | (1n << 80n);
+      return [{ address: COPY, stateDiff: [{ slot: SLOT0, value: pad(toHex(v), { size: 32 }) }] }];
+    }
+
+    async function run(kind) {
+      const box = $("[data-result]");
+      box.hidden = false;
+      box.className = "result";
+      box.replaceChildren(Object.assign(document.createElement("p"), { textContent: "Calling withdraw." }));
+      const data = encodeFunctionData({ abi: VAULT_ABI, functionName: "withdraw", args: [CALLER, 0n] });
+      try {
+        const stateOverride = await overrideFor(kind);
+        let title, text, ok;
+        try {
+          await client.call({ account: CALLER, to: VAULT, data, stateOverride });
+          ok = true;
+          title = "Allowed";
+          text = "The guard let the withdrawal through: the threat level is below 1 and the copy is fresh.";
+        } catch (e) {
+          const raw = e?.cause?.data ?? e?.data ?? e?.cause?.cause?.data;
+          const hex = typeof raw === "string" ? raw : raw?.data;
+          let decoded = null;
+          try { decoded = hex ? decodeErrorResult({ abi: VAULT_ABI, data: hex }) : null; } catch {}
+          if (!decoded) throw e;
+          ok = false;
+          title = `Blocked: ${decoded.errorName}${decoded.args?.length ? `(${decoded.args.join(", ")})` : "()"}`;
+          text = decoded.errorName === "DavyThreat"
+            ? "The lamp has tripped, so every function behind whenThreatBelow(1) stops. Recovery by hash stays open."
+            : "The copy has not heard from Ethereum within 14 days, so the guard fails closed rather than trust it.";
+        }
+        box.className = `result ${ok ? "ok" : "blocked"}`;
+        const pre = document.createElement("pre");
+        pre.textContent = JSON.stringify({ method: "eth_call", params: [{ from: CALLER, to: VAULT, data }, "latest", ...(stateOverride ? [{ [COPY]: { stateDiff: { [SLOT0]: stateOverride[0].stateDiff[0].value } } }] : [])] }, null, 2);
+        box.replaceChildren(
+          Object.assign(document.createElement("h3"), { textContent: title }),
+          Object.assign(document.createElement("p"), { textContent: text }),
+          pre,
+        );
+      } catch (e) {
+        box.className = "result";
+        box.replaceChildren(Object.assign(document.createElement("p"), { textContent: `The chain could not be reached just now (${e?.shortMessage || e?.message}). Try the other chain or reload.` }));
+      }
+    }
+
+    function choose(key) {
+      chain = key;
+      client = clientFor(key);
+      for (const b of document.querySelectorAll("[data-chain]")) b.setAttribute("aria-pressed", String(b.dataset.chain === key));
+      const link = $("[data-vault-link]");
+      link.href = `${CHAINS[key].explorer}/address/${VAULT}`;
+      $("[data-result]").hidden = true;
+      readState();
+    }
+    for (const b of document.querySelectorAll("[data-chain]")) b.addEventListener("click", () => choose(b.dataset.chain));
+    for (const b of document.querySelectorAll("[data-run]")) b.addEventListener("click", () => run(b.dataset.run));
+    for (const pre of document.querySelectorAll(".code pre")) {
+      const btn = Object.assign(document.createElement("button"), { className: "copy", type: "button", textContent: "Copy" });
+      btn.addEventListener("click", async () => { await navigator.clipboard.writeText(pre.textContent); btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy"), 1500); });
+      pre.parentElement.append(btn);
+    }
+    choose("arb");
+  </script>
+</body>
+</html>
