@@ -19,6 +19,7 @@ The design is described in the whitepaper, [`site/public/whitepaper.html`](site/
 | `verifier/` | Independent Rust check of the beacon, the target points and the training curves |
 | `solver/` | Reference solver for the training ground's rungs (Pollard rho, Rust, no dependencies) |
 | `site/` | Cloudflare Worker: the landing page, whitepaper and try-the-testnet page, plus a small API (`src/worker.ts`, D1) for the mainnet waitlist, the integrator and sponsor form, and the relay check |
+| `audit/` | Audit package: scope with line counts, trust model, invariants and their tests, known issues, freeze checklist |
 | `scripts/ci.sh` | Runs the CI checks locally |
 
 ## Setup
