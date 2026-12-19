@@ -17,12 +17,15 @@ For auditors quoting or reviewing Davy. Everything here is public; the repositor
 
 ## Scope
 
-Solidity 0.8.30, EVM Prague, via-IR, optimizer 200 runs, Foundry. nSLOC counts non-blank, non-comment lines.
+Solidity 0.8.30, EVM Prague, via-IR, optimizer 200 runs, Foundry. The mainnet lamp has six rungs: armed
+levels 1 to 4 on secp160k1, secp192k1, secp224k1 and secp256k1, and warning levels 1 and 2 on two curves of
+112 and 128 bits fixed by a public rule (`script/gen-training-curves.ts`; the reasoning is in the whitepaper,
+section The lamp). nSLOC counts non-blank, non-comment lines.
 The freeze commit will be named here; until then, `main`.
 
 | File | nSLOC | What it does |
 |---|---:|---|
-| `src/DavyLamp.sol` | 187 | Rungs, funding, commit-reveal, verification dispatch, levels, payout and the `owed` fallback. No owner, no upgrade, no pause. |
+| `src/DavyLamp.sol` | 206 | Rungs, funding, commit-reveal, verification dispatch, levels, payout and the `owed` fallback; the order check of warning curves. No owner, no upgrade, no pause. |
 | `src/verifiers/KoblitzMul.sol` | 71 | `k · G == Q` on `y² = x³ + b` over a prime field: Jacobian double-and-add with mixed addition. |
 | `src/verifiers/Secp256k1Ecrecover.sol` | 12 | `k · G == Q` on secp256k1 through `ecrecover` (R = G, h = 0, s = k · Gx mod n). |
 | `src/lib/PointDerivation.sol` | 40 | Checks a target point is the try-and-increment hash of the seed: candidate, curve equation, even root, and that every earlier candidate was a non-residue. |
@@ -34,7 +37,7 @@ The freeze commit will be named here; until then, `main`.
 | `src/interfaces/IDavyLamp.sol`, `IDavyLampSignal.sol`, `IDavyLampMirror.sol` | 26 | Events, errors and the read interface integrators use. |
 | `src/relay/IArbitrumInbox.sol`, `src/integrations/safe/ISafeInterfaces.sol` | 47 | External interfaces (Arbitrum Inbox, Safe, Zodiac Delay). |
 | `script/DavyDeployer.sol` | 131 | Deployment through CreateX CREATE3; every address must equal the one predicted in `deployments/<network>.json`. Optional: in scope if the quote allows. |
-| **Total** | **649** (+131) | |
+| **Total** | **668** (+131) | |
 
 **Out of scope:** `src/training/DavyTrainingGround.sol` (testnet only, holds no value, cannot touch any level),
 `src/examples/GuardedVault.sol` (documentation example), tests, the off-chain keeper, site, index scanner,
@@ -84,6 +87,8 @@ rise freezes them, a missed rise leaves them open), and the liveness of the copi
 | A rung trips and pays at most once | `test_revert_tripTwice`, `test_reentryOnPayoutGainsNothing` |
 | Only the committed sender can reveal, for the committed rung, between 1 and 50,400 blocks later | `test_frontRunnerCannotUseSolversCommitment`, `test_commitmentIsBoundToRung`, `test_revert_revealInSameBlock`, `test_revert_revealAfterExpiry`, `test_revealAtExactTtlWorks` |
 | `k` outside `[1, n-1]` never verifies | `test_revert_zeroKey`, `test_revert_keyEqualToOrder` |
+| A warning curve's stated order is its group order: in the Hasse interval, not p, and n · G = n · Q = O | `test_revert_warningOrderNotTheGroupOrder`, `test_revert_warningOrderOutsideHasse`, `test_revert_warningAnomalous`, `test_revert_warningOrderOfAnotherCurve`; primality and embedding degree in `verifier/src/training.rs` and `script/gen-training-curves.ts` |
+| Warning rungs move only `warningLevel`, on their own curves too | `test_warningCurvesRaiseOnlyWarningLevel` |
 | Curve arithmetic agrees with known vectors and with `ecrecover` | `test/bench/CurveBench.t.sol`, `testFuzz_secp256k1_generic_matches_ecrecover` |
 | Target points are exactly the hash of the verified beacon for this chain and rung | `test/lamp/PointDerivation.t.sol` (other beacon, other chain, swapped rungs, odd root, skipped candidate, point with a known key) |
 | The beacon is quicknet's signature for the round | `test/lamp/DrandQuicknet.t.sol` (real rounds, other round, negated signature, off-curve point, non-zero padding) |
@@ -140,7 +145,11 @@ These are deliberate. Reports that only restate them will be closed as known.
 12. **The Safe guard blocks owner-signed transactions entirely** if its signal reverts, the Delay is not
     enabled, or the cooldown is below the minimum. Modules keep working. A Safe with no module that can act
     is locked until the condition clears; this is documented for integrators.
-13. **Static-analysis suppressions** are inline and each carries its reason (`grep -rn "slither-disable\|forge-lint: disable" src`).
+13. **Armed curves are not order-checked on-chain.** The SEC 2 orders are public; checking them would add
+    about 2.4 million gas to the deployment and put the Sepolia deployment over the EIP-7825 cap. The deploy
+    config takes them from fixed constants and the Rust verifier checks them. A wrong armed order could only
+    shrink the set of accepted keys (`test_armedRungsSkipTheOrderCheck`).
+14. **Static-analysis suppressions** are inline and each carries its reason (`grep -rn "slither-disable\|forge-lint: disable" src`).
 
 ## Freeze checklist
 

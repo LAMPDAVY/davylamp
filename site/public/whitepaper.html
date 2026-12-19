@@ -134,15 +134,16 @@
         <table>
           <thead><tr><th>Rung</th><th>Curve</th><th>Tier and level</th><th class="n">Reveal gas</th></tr></thead>
           <tbody>
-            <tr><td>256 bits</td><td>secp256k1</td><td>Armed, threat 4</td><td class="n">about 46,000</td></tr>
-            <tr><td>224 bits</td><td>secp224k1</td><td>Armed, threat 3</td><td class="n">about 375,000</td></tr>
-            <tr><td>192 bits</td><td>secp192k1</td><td>Armed, threat 2</td><td class="n">about 329,000</td></tr>
-            <tr><td>160 bits</td><td>secp160k1</td><td>Armed, threat 1</td><td class="n">about 335,000</td></tr>
-            <tr><td>112 to 128 bits</td><td>custom curves</td><td>Warning, levels 1 to 2</td><td class="n">planned</td></tr>
+            <tr><td>256 bits</td><td>secp256k1</td><td>Armed, threat 4</td><td class="n">about 89,000</td></tr>
+            <tr><td>224 bits</td><td>secp224k1</td><td>Armed, threat 3</td><td class="n">about 418,000</td></tr>
+            <tr><td>192 bits</td><td>secp192k1</td><td>Armed, threat 2</td><td class="n">about 372,000</td></tr>
+            <tr><td>160 bits</td><td>secp160k1</td><td>Armed, threat 1</td><td class="n">about 347,000</td></tr>
+            <tr><td>128 bits</td><td>fixed by rule</td><td>Warning, level 2</td><td class="n">about 289,000</td></tr>
+            <tr><td>112 bits</td><td>fixed by rule</td><td>Warning, level 1</td><td class="n">about 259,000</td></tr>
             <tr><td>16 to 96 bits</td><td>custom curves</td><td>Training, separate contract</td><td class="n">live on Sepolia</td></tr>
           </tbody>
         </table>
-        <p>Armed rungs move <code>threatLevel</code>, from 0 to 4. Warning rungs are reachable classically at high cost, so they move a separate <code>warningLevel</code> that is informational only and must never trigger an automatic response. Training rungs are solvable today and live in their own contract, away from the signal, as a public leaderboard for tools.</p>
+        <p>Reveal gas includes paying the bounty. Armed rungs move <code>threatLevel</code>, from 0 to 4. Warning rungs are reachable classically at high cost, so they move a separate <code>warningLevel</code> that is informational only and must never trigger an automatic response. No standard curve with <code>a = 0</code> exists at 112 or 128 bits, so the warning curves are fixed by a public rule: the largest prime p of the rung's size with p = 7 mod 12, then the smallest c in y<sup>2</sup> = x<sup>3</sup> + c whose group has prime order n, with n different from p and an embedding degree above 20. Anyone can rerun the rule; the constructor checks each warning curve's order itself, and an independent verifier checks the rest. They join the lamp with the audited code. Training rungs are solvable today and live in their own contract, away from the signal, as a public leaderboard for tools.</p>
         <p>The 256-bit rung is secp256k1 itself and is checked through the <code>ecrecover</code> precompile: with <code>R = G</code>, message hash 0 and <code>s = k · G<sub>x</sub> mod n</code>, <code>ecrecover</code> returns the address of <code>k · G</code>. The smaller curves all have <code>a = 0</code> and are checked by a Solidity scalar multiplication.</p>
         <p>The lamp makes three promises to readers:</p>
         <ul>
