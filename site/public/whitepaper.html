@@ -203,14 +203,14 @@ Q         = (x_counter, the even square root)</code></pre>
         <p>The rule is about generic and quantum attacks. A subexponential classical method such as the one claimed in [13] would also grow more slowly than 65,536 times per rung, and its constant is not published. If such a method ever reaches 160 bits, it will be public research, and the reading will be revised in public, with the reasons, before any rung it affects falls.</p>
 
         <h2 id="l2">Copies on layer 2</h2>
-        <p>Most activity happens on layer 2, so the lamp's levels are mirrored to Arbitrum One and Robinhood Chain. Both are Arbitrum Nitro chains and share the same messaging from Ethereum.</p>
+        <p>Most activity happens on layer 2, so the lamp's levels are mirrored to Arbitrum One and Robinhood Chain, both Arbitrum Nitro chains that share the same messaging from Ethereum, and to Base, an OP Stack chain. Each copy accepts updates only through its rollup's own messaging, and the rules below are the same for both families.</p>
         <ul>
           <li><strong>Relay on Ethereum.</strong> Anyone can call <code>relay</code> and pay the layer 2 fees. The relay reads the lamp itself, so the caller chooses only fees, never content. It sends the levels through the chain's own Inbox as a retryable ticket.</li>
           <li><strong>Mirror on layer 2.</strong> The message arrives from the relay's address plus <code>0x1111…1111</code>, the alias Arbitrum gives to Ethereum senders, and the mirror accepts no other sender. There is no owner, no signer and no oracle committee: a mirror is exactly as trustworthy as the rollup's canonical messaging.</li>
           <li><strong>Order does not matter.</strong> Retryable tickets can be redeemed late, out of order or twice. Every field of the mirror only moves forward, so an old message can never lower a level.</li>
           <li><strong>Freshness is visible.</strong> The mirror stores the Ethereum time at which the levels were read. <code>isFresh(maxAge)</code> lets a reader require a recent reading, so a mirror nobody relays to cannot quietly hide a recent trip.</li>
         </ul>
-        <p>A reference keeper relays whenever the lamp's level changes and at least once a week, and alerts a public channel. Its script is open, so anyone else can run one. A relay costs about 93,000 gas on Ethereum plus small layer 2 fees. A mirror for Base, which uses OP Stack messaging, is planned.</p>
+        <p>A reference keeper relays whenever the lamp's level changes and at least once a week, and alerts a public channel. Its script is open, so anyone else can run one. A relay costs about 93,000 gas on Ethereum plus small layer 2 fees. A copy for Base, which uses OP Stack messaging, is written and tested against Base's own messengers and deploys with the audited code; its relay costs about 514,000 gas on Ethereum, because OP Stack buys the layer 2 gas by burning Ethereum gas.</p>
 
         <h2 id="integrate">Integrating</h2>
         <p>Contracts on any of the three chains read one interface:</p>
@@ -280,7 +280,7 @@ Q         = (x_counter, the even square root)</code></pre>
             <tr><td>December 2026</td><td>Lamp, on-chain beacon verification, layer 2 relay and mirror, integrator and Safe guards, the relay keeper, static analysis and symbolic tests in CI, an independent verifier for the target points, and the first index universe on two axes, written and tested. Public testnet live on Sepolia, Arbitrum Sepolia and Robinhood Chain testnet from 17 December.</td></tr>
             <tr><td>January 2027</td><td>Open testnet trials with integrators and solvers on the training rungs.</td></tr>
             <tr><td>February 2027</td><td>External audit, with fixes redeployed to testnet as they land.</td></tr>
-            <tr><td>March 2027</td><td>Mainnet on Ethereum, Arbitrum One and Robinhood Chain, with funded bounties on every armed rung.</td></tr>
+            <tr><td>March 2027</td><td>Mainnet on Ethereum, with copies on Arbitrum One, Robinhood Chain and Base, and funded bounties on every armed rung.</td></tr>
             <tr><td>Spring 2027</td><td>First Davy Index reports, after each protocol has had the chance to respond.</td></tr>
           </tbody>
         </table>

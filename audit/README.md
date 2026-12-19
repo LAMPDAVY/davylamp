@@ -5,8 +5,9 @@ For auditors quoting or reviewing Davy. Everything here is public; the repositor
 - **What Davy is:** an on-chain quantum canary. Bounties sit on public points of four elliptic curves (160 to
   256 bits). The points are derived from a drand beacon that the constructor verifies, so nobody knows their
   private keys. Whoever reveals one, through a sender-bound commit-reveal, raises a threat level that only
-  rises and takes the bounty in the same transaction. Copies of the level on Arbitrum-family rollups receive
-  it through retryable tickets, and contracts gate functions on it with a small guard.
+  rises and takes the bounty in the same transaction. Copies of the level on Arbitrum-family and OP Stack rollups receive
+  it through their own messaging (retryable tickets, the OP Stack messenger), and contracts gate functions on it
+  with a small guard.
 - **Read first:** the [whitepaper](https://davy.mutingudin12.workers.dev/whitepaper) (design and reasoning),
   [contracts/README.md](../contracts/README.md) (layout, deployment, commands).
 - **Testnet:** live on Sepolia since 2026-12-17, with copies on Arbitrum Sepolia and Robinhood Chain testnet.
@@ -31,20 +32,23 @@ The freeze commit will be named here; until then, `main`.
 | `src/lib/PointDerivation.sol` | 40 | Checks a target point is the try-and-increment hash of the seed: candidate, curve equation, even root, and that every earlier candidate was a non-residue. |
 | `src/lib/DrandQuicknet.sol` | 93 | Verifies a drand quicknet signature with the EIP-2537 precompiles (RFC 9380 hash to G1, pairing), compresses it and returns the randomness. |
 | `src/relay/DavyLampArbitrumRelay.sol` | 36 | Permissionless: reads the lamp and sends its levels to one mirror as a retryable ticket. |
-| `src/mirrors/DavyLampMirror.sol` | 34 | Accepts updates only from the relay's alias; every field moves only forward; `isFresh(maxAge)`. |
+| `src/mirrors/DavyLampMirrorBase.sol` | 25 | Mirror state shared by every rollup family: every field moves only forward; `isFresh(maxAge)`. |
+| `src/mirrors/DavyLampMirror.sol` | 17 | Arbitrum family (Arbitrum One, Robinhood Chain): accepts updates only from the relay's alias. |
+| `src/mirrors/DavyLampOpMirror.sol` | 15 | OP Stack (Base): accepts updates only from the L2 messenger predeploy relaying a message from the relay. |
+| `src/relay/DavyLampOpRelay.sol` | 30 | Permissionless: reads the lamp and sends its levels to one OP Stack mirror through `L1CrossDomainMessenger`, 120,000 L2 gas. |
 | `src/guard/DavyGuard.sol` | 35 | Abstract guard: `whenThreatBelow`, `whenThreatAtLeast`, staleness check, fails closed. |
 | `src/integrations/safe/DavySafeGuard.sol` | 62 | Safe transaction guard: at or above a threat level, owner-signed transactions may only queue into a Zodiac Delay. |
 | `src/interfaces/IDavyLamp.sol`, `IDavyLampSignal.sol`, `IDavyLampMirror.sol` | 26 | Events, errors and the read interface integrators use. |
-| `src/relay/IArbitrumInbox.sol`, `src/integrations/safe/ISafeInterfaces.sol` | 47 | External interfaces (Arbitrum Inbox, Safe, Zodiac Delay). |
+| `src/relay/IArbitrumInbox.sol`, `src/relay/ICrossDomainMessenger.sol`, `src/integrations/safe/ISafeInterfaces.sol` | 52 | External interfaces (Arbitrum Inbox, OP Stack messenger, Safe, Zodiac Delay). |
 | `script/DavyDeployer.sol` | 131 | Deployment through CreateX CREATE3; every address must equal the one predicted in `deployments/<network>.json`. Optional: in scope if the quote allows. |
-| **Total** | **662** (+131) | |
+| **Total** | **720** (+131) | |
 
 **Out of scope:** `src/training/DavyTrainingGround.sol` (testnet only, holds no value, cannot touch any level),
 `src/examples/GuardedVault.sol` (documentation example), tests, the off-chain keeper, site, index scanner,
 Rust verifier and solver. Findings there are welcome but not expected.
 
 **External code trusted, not reviewed:** the EIP-2537, modexp (0x05), sha256 (0x02) and `ecrecover`
-precompiles; CreateX at `0xba5E…a5Ed`; the Arbitrum Inbox and bridge of each target rollup; Safe v1.4.1 and the
+precompiles; CreateX at `0xba5E…a5Ed`; the Arbitrum Inbox and bridge of each target rollup; Base's `L1CrossDomainMessenger`, `OptimismPortal` and `L2CrossDomainMessenger`; Safe v1.4.1 and the
 Zodiac Delay modifier; drand quicknet's group key.
 
 ## Build and test
@@ -54,7 +58,7 @@ cd contracts
 forge build
 forge test                          # unit, fuzz (1,000 runs), invariant (256 runs x 64 calls)
 FOUNDRY_PROFILE=ci forge test       # fuzz 10,000 runs, invariant 1,000 runs
-ETH_RPC_URL=<ethereum rpc> forge test --match-path test/relay/DavyLampRelay.t.sol   # real Inboxes; skipped without it
+ETH_RPC_URL=<ethereum rpc> BASE_RPC_URL=<base rpc> forge test --match-path 'test/relay/*'   # real Inboxes and Base messengers; skipped without them
 halmos --match-contract SymbolicTest --default-bytes-lengths 0,3,4,36,100
 slither .                           # config in slither.config.json, fails on pedantic
 wake detect all                     # Wake (Ackee), config in wake.toml, any detection fails
@@ -95,6 +99,7 @@ rise freezes them, a missed rise leaves them open), and the liveness of the copi
 | The beacon is quicknet's signature for the round | `test/lamp/DrandQuicknet.t.sol` (real rounds, other round, negated signature, off-curve point, non-zero padding) |
 | Warning rungs move only `warningLevel` | `test_warningRungMovesOnlyWarningLevel`, `check_warningLevelIgnored` |
 | A mirror accepts only the relay's alias | `check_onlyRelayAlias` (Halmos), `testFuzz_update_rejectsOthers` |
+| The OP Stack mirror accepts only the messenger predeploy relaying the relay's message | `check_opOnlyMessengerRelayingTheRelay` (Halmos), `testFuzz_update_rejectsOtherSenders`, `testFuzz_update_rejectsOtherCallers`, `test_fork_baseL2MessengerDelivers` against Base's real L2 messenger |
 | Mirror fields are the maxima of all deliveries, in any order | `check_fieldsAreMaxima` (Halmos), `testFuzz_levelsAreMaxOfDeliveries`, `test_outOfOrderDeliveryNeverGoesBack` |
 | `isFresh` never reverts and uses the Ethereum observation time | `check_isFresh` (Halmos), `test_isFreshNeverReverts`, `test_freshnessUsesL1ObservationNotL2Arrival` |
 | A ticket carries exactly the lamp's state | `check_ticketCarriesLampState` (Halmos), `test_relay_carriesTrippedLevel` |
@@ -112,7 +117,8 @@ fuzzed, not proven. Halmos covers the mirror, the guards and the relay payload.
 2. Whether anyone, the deployer included, could know or steer a target key: the beacon check, the domain
    separation, the try-and-increment proof of non-residues.
 3. Commit-reveal: front-running, griefing a solver's commitment, replay across rungs, chains or deployments.
-4. Cross-chain: alias checks, ordering, what a delayed or failed ticket can and cannot do to a mirror.
+4. Cross-chain: alias checks and the OP Stack sender check, ordering, what a delayed, failed or replayed
+   message can and cannot do to a mirror.
 5. The Safe guard: any owner-signed path around the Delay at high threat.
 
 ## Known issues and design decisions
