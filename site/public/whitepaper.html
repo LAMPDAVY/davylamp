@@ -64,6 +64,8 @@
     pre { background: var(--ink); color: #E3E7EA; padding: 1rem 1.25rem; border-radius: 4px; overflow-x: auto; font-size: 0.88rem; line-height: 1.5; }
     pre code { background: none; padding: 0; color: inherit; }
     table { border-collapse: collapse; width: 100%; margin: 1.25rem 0; font-size: 0.95rem; }
+    .scroll { overflow-x: auto; }
+    .legend { color: var(--ink-soft); font-size: 0.9rem; margin-top: -0.5rem; }
     th, td { text-align: left; padding: 0.55rem 0.75rem 0.55rem 0; border-bottom: 1px solid var(--wall-deep); vertical-align: top; }
     th { font-weight: 700; }
     td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -98,6 +100,7 @@
           <li><a href="#lamp">The lamp</a></li>
           <li><a href="#points">Target points</a></li>
           <li><a href="#claims">Claiming a rung</a></li>
+          <li><a href="#reading">Reading the lamp</a></li>
           <li><a href="#l2">Layer 2 copies</a></li>
           <li><a href="#integrate">Integrating</a></li>
           <li><a href="#index">The index</a></li>
@@ -111,7 +114,7 @@
 
       <article>
         <h1>A safety lamp for elliptic-curve keys</h1>
-        <p class="meta">Davy whitepaper, draft 0.2, 16 December 2026. Contracts and scanner are open source under MIT; nothing is audited or deployed yet.</p>
+        <p class="meta">Davy whitepaper, draft 0.3, 20 December 2026. Contracts and scanner are open source under MIT. Nothing is audited; the public testnet has run since 17 December.</p>
 
         <p class="abstract">Almost every account and admin key on Ethereum is an ECDSA key on secp256k1, which a large enough quantum computer can break. Davy gives contracts two things they do not have today. The Davy Lamp is an on-chain threat level that rises when anyone solves the discrete logarithm of a public key whose private key nobody knows, on curves of increasing size. The Davy Index follows each protocol's privileged roles down to the keys behind them and reports which of those keys have already revealed their public key on-chain.</p>
 
@@ -136,7 +139,7 @@
             <tr><td>192 bits</td><td>secp192k1</td><td>Armed, threat 2</td><td class="n">about 329,000</td></tr>
             <tr><td>160 bits</td><td>secp160k1</td><td>Armed, threat 1</td><td class="n">about 335,000</td></tr>
             <tr><td>112 to 128 bits</td><td>custom curves</td><td>Warning, levels 1 to 2</td><td class="n">planned</td></tr>
-            <tr><td>16 to 96 bits</td><td>custom curves</td><td>Training, separate contract</td><td class="n">planned</td></tr>
+            <tr><td>16 to 96 bits</td><td>custom curves</td><td>Training, separate contract</td><td class="n">live on Sepolia</td></tr>
           </tbody>
         </table>
         <p>Armed rungs move <code>threatLevel</code>, from 0 to 4. Warning rungs are reachable classically at high cost, so they move a separate <code>warningLevel</code> that is informational only and must never trigger an automatic response. Training rungs are solvable today and live in their own contract, away from the signal, as a public leaderboard for tools.</p>
@@ -168,6 +171,35 @@ Q         = (x_counter, the even square root)</code></pre>
           <li><strong>Reveal</strong> <code>k</code> and the salt. The contract finds the commitment for the caller, checks <code>k · G = Q</code>, marks the rung tripped, raises the level and pays the bounty, all in one transaction.</li>
         </ol>
         <p>The contract finishes every state change before it sends ETH. If the transfer fails, the amount is recorded for the solver to withdraw later, so a solver that cannot receive ETH can never block the signal.</p>
+
+        <h2 id="reading">Reading the lamp</h2>
+        <p>A tripped rung is a fact. What it means is a reading, and a reading made after the event can be bent to suit whoever makes it, us included. This section fixes the reading now, before mainnet.</p>
+        <h3>What a level says</h3>
+        <p><code>threatLevel</code> equals the level of the highest armed rung that has fallen. Level 1 means someone has computed a 160-bit discrete logarithm that nobody could compute before. It does not mean secp256k1 is broken. It means the margin that keeps 256-bit keys safe can no longer be taken for granted, and a migration that takes years should already be running. Level 4 means secp256k1 keys, the keys of Ethereum accounts, can be broken.</p>
+        <h3>The gap between two rungs is the signal</h3>
+        <p>The rungs are spaced so that the two kinds of attack that matter grow at very different rates along the ladder.</p>
+        <div class="scroll">
+        <table>
+          <thead><tr><th>Rung</th><th class="n">Rho operations</th><th class="n">Shor qubits [1]</th><th class="n">Shor gates [1]</th></tr></thead>
+          <tbody>
+            <tr><td>160&nbsp;bits</td><td class="n">2<sup>80</sup></td><td class="n">1,466</td><td class="n">3.0 × 10<sup>10</sup></td></tr>
+            <tr><td>192&nbsp;bits</td><td class="n">2<sup>96</sup></td><td class="n">1,754</td><td class="n">5.3 × 10<sup>10</sup></td></tr>
+            <tr><td>224&nbsp;bits</td><td class="n">2<sup>112</sup></td><td class="n">2,042</td><td class="n">8.5 × 10<sup>10</sup></td></tr>
+            <tr><td>256&nbsp;bits</td><td class="n">2<sup>128</sup></td><td class="n">2,330</td><td class="n">1.3 × 10<sup>11</sup></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="legend">Rho is the best general classical attack. Qubits are logical qubits and gates are Toffoli gates, from the 2017 estimate.</p>
+        <p>For the best general classical attack, each step up the ladder costs 65,536 times more. Whoever breaks 160 bits that way needs sixteen more doublings of computing power for 192 bits: about three decades if hardware doubles every two years. For Shor's algorithm the same step costs 1.2 times the qubits and 1.8 times the gates, and the whole way from 160 to 256 bits costs 1.6 times the qubits and 4.3 times the gates. The absolute numbers are from 2017 and later work has cut them several times over [7]; the ratios between rungs, which are what this reading uses, change little. A machine that can break the first rung is close to breaking them all.</p>
+        <h3>The rule</h3>
+        <ul>
+          <li><strong>The next armed rung falls within twelve months of the one below it.</strong> Read this as a method whose cost grows polynomially with key size: a quantum computer, or a structural break of these curves. Expect the remaining rungs, secp256k1 included, on a similar time scale. Any response that waits for level 4 will be late.</li>
+          <li><strong>A rung falls and the next one still stands twelve months later.</strong> This fits a classical advance or a special-purpose attack, and it also fits a quantum machine working at the edge of its capacity. Keys of the fallen size are broken either way; larger keys have gained time, not safety.</li>
+          <li><strong>A higher rung falls before a lower one.</strong> The level jumps to the higher rung. Read it as at least the capability that rung implies; leaving a cheaper bounty unclaimed is itself unusual.</li>
+          <li><strong>A warning rung falls.</strong> Warning rungs, from 112 to 128 bits, are expected to fall to classical computing sooner or later and say nothing about quantum progress. They move only <code>warningLevel</code> and must never drive an automatic response. Training rungs mean nothing at all.</li>
+        </ul>
+        <p>The timestamps the rule needs are on-chain. <code>rungTripped(rungId)</code> returns the block in which each rung fell, every rise of a level emits <code>LevelRaised</code> and updates <code>lastChange</code>, and the layer 2 copies carry <code>lastChange</code> too. The contracts do not compute the reading; it is meant for people and for governance. A contract that switches automatically should do so at threat level 1, because the rule shows the time between level 1 and level 4 may be short.</p>
+        <p>The rule is about generic and quantum attacks. A subexponential classical method such as the one claimed in [13] would also grow more slowly than 65,536 times per rung, and its constant is not published. If such a method ever reaches 160 bits, it will be public research, and the reading will be revised in public, with the reasons, before any rung it affects falls.</p>
 
         <h2 id="l2">Copies on layer 2</h2>
         <p>Most activity happens on layer 2, so the lamp's levels are mirrored to Arbitrum One and Robinhood Chain. Both are Arbitrum Nitro chains and share the same messaging from Ethereum.</p>
@@ -236,7 +268,7 @@ Q         = (x_counter, the even square root)</code></pre>
         <h2 id="limits">Limits</h2>
         <ul>
           <li><strong>A quiet lamp is not proof of safety.</strong> An attacker with a working machine might prefer stealing to claiming a bounty. The lamp gives the first public researcher with that capability a legitimate, paid way to show it, and its bounties are meant to make that worthwhile. A tripped rung is strong evidence; an untripped one is only the absence of it.</li>
-          <li><strong>The lamp does not say why a key fell.</strong> A classical breakthrough would trip it as well. A December 2026 preprint claims the first subexponential classical algorithm for prime-order curves; its authors place the crossover with Pollard's rho far beyond deployed sizes [13], but it shows the question is open. Either way, a tripped rung means keys of that size are no longer safe, which is what readers need to know.</li>
+          <li><strong>The lamp does not say why a key fell.</strong> A classical breakthrough would trip it as well. A December 2026 preprint claims the first subexponential classical algorithm for elliptic-curve discrete logarithms; its authors place the crossover with Pollard's rho far beyond deployed sizes [13], but it shows the question is open. The time between rungs falling gives a reading, set out in <a href="#reading">Reading the lamp</a>, not a proof. Either way, a tripped rung means keys of that size are no longer safe, which is what readers need to know.</li>
           <li><strong>Copies depend on their rollups.</strong> A mirror inherits the liveness and security of the rollup's messaging, and its freshness depends on someone relaying.</li>
           <li><strong>The index sees only on-chain control.</strong> Off-chain powers, such as a custodian's ability to freeze funds, are outside its scope.</li>
         </ul>
