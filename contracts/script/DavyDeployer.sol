@@ -8,6 +8,9 @@ import {IDavyLampSignal} from "../src/interfaces/IDavyLampSignal.sol";
 import {DavyLampMirror} from "../src/mirrors/DavyLampMirror.sol";
 import {DavyLampArbitrumRelay} from "../src/relay/DavyLampArbitrumRelay.sol";
 import {IArbitrumInbox} from "../src/relay/IArbitrumInbox.sol";
+import {DavyLampOpMirror} from "../src/mirrors/DavyLampOpMirror.sol";
+import {DavyLampOpRelay} from "../src/relay/DavyLampOpRelay.sol";
+import {ICrossDomainMessenger} from "../src/relay/ICrossDomainMessenger.sol";
 
 interface ICreateX {
     function deployCreate3(bytes32 salt, bytes memory initCode) external payable returns (address);
@@ -24,7 +27,11 @@ abstract contract DavyDeployer {
     struct Target {
         string name;
         uint256 chainId;
+        /// @dev OP Stack (messenger) instead of Arbitrum (inbox). Files written before Base was added have no
+        ///      `kind` and are all Arbitrum.
+        bool op;
         address inbox;
+        address messenger;
         bytes32 relaySalt;
         address relay;
         bytes32 mirrorSalt;
@@ -61,7 +68,12 @@ abstract contract DavyDeployer {
             ts[i] = Target({
                 name: VM.parseJsonString(json, string.concat(k, ".name")),
                 chainId: VM.parseJsonUint(json, string.concat(k, ".chainId")),
+                op: VM.keyExistsJson(json, string.concat(k, ".kind"))
+                    && keccak256(bytes(VM.parseJsonString(json, string.concat(k, ".kind")))) == keccak256("op"),
                 inbox: VM.parseJsonAddress(json, string.concat(k, ".inbox")),
+                messenger: VM.keyExistsJson(json, string.concat(k, ".messenger"))
+                    ? VM.parseJsonAddress(json, string.concat(k, ".messenger"))
+                    : address(0),
                 relaySalt: VM.parseJsonBytes32(json, string.concat(k, ".relaySalt")),
                 relay: VM.parseJsonAddress(json, string.concat(k, ".relay")),
                 mirrorSalt: VM.parseJsonBytes32(json, string.concat(k, ".mirrorSalt")),
@@ -121,6 +133,20 @@ abstract contract DavyDeployer {
         relays = new address[](ts.length);
         for (uint256 i = 0; i < ts.length; ++i) {
             Target memory t = ts[i];
+            if (t.op) {
+                if (t.relay.code.length != 0) {
+                    DavyLampOpRelay r = DavyLampOpRelay(t.relay);
+                    if (address(r.LAMP()) != lamp || address(r.MESSENGER()) != t.messenger || r.MIRROR() != t.mirror) {
+                        revert ExistingDiffers(t.name);
+                    }
+                }
+                bytes memory opInit = abi.encodePacked(
+                    type(DavyLampOpRelay).creationCode,
+                    abi.encode(IDavyLampSignal(lamp), ICrossDomainMessenger(t.messenger), t.mirror)
+                );
+                relays[i] = _create3(t.name, t.relaySalt, opInit, t.relay);
+                continue;
+            }
             if (t.relay.code.length != 0) {
                 DavyLampArbitrumRelay r = DavyLampArbitrumRelay(t.relay);
                 if (address(r.LAMP()) != lamp || address(r.INBOX()) != t.inbox || r.MIRROR() != t.mirror) {
@@ -142,10 +168,13 @@ abstract contract DavyDeployer {
             if (ts[i].chainId != chainId) continue;
             Target memory t = ts[i];
             if (t.mirror.code.length != 0) {
+                // Both mirror families expose L1_RELAY.
                 if (DavyLampMirror(t.mirror).L1_RELAY() != t.relay) revert ExistingDiffers(t.name);
                 return t.mirror;
             }
-            bytes memory init = abi.encodePacked(type(DavyLampMirror).creationCode, abi.encode(t.relay));
+            bytes memory init = t.op
+                ? abi.encodePacked(type(DavyLampOpMirror).creationCode, abi.encode(t.relay))
+                : abi.encodePacked(type(DavyLampMirror).creationCode, abi.encode(t.relay));
             return _create3(string.concat(t.name, " mirror"), t.mirrorSalt, init, t.mirror);
         }
         revert UnknownChain(chainId);

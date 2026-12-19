@@ -38,11 +38,18 @@ export const CREATEX: Address = '0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed'
 /** CreateX's CREATE3 proxy init code hash. */
 const PROXY_INIT_HASH = keccak256('0x67363d3d37363d34f03d5260086018f3')
 
+const ZERO: Address = '0x0000000000000000000000000000000000000000'
+
 interface TargetDef {
   name: string
   chainId: number
-  /** Delayed Inbox on the parent chain, verified on-chain: inbox.bridge().rollup().chainId() == chainId. */
+  /** Rollup family: Arbitrum Nitro (retryable tickets through the Inbox) or OP Stack (CrossDomainMessenger). */
+  kind: 'arbitrum' | 'op'
+  /** Arbitrum: Delayed Inbox on the parent chain, verified on-chain: inbox.bridge().rollup().chainId() == chainId. */
   inbox: Address
+  /** OP Stack: L1CrossDomainMessenger, verified on-chain both ways: its OTHER_MESSENGER() is the L2 predeploy
+   *  0x4200…0007, and the L2 messenger's OTHER_MESSENGER() is this address. */
+  messenger: Address
   rpcEnv: string
   explorer: string
 }
@@ -61,16 +68,29 @@ export const NETWORKS: Record<string, NetworkDef> = {
       {
         name: 'Arbitrum Sepolia',
         chainId: 421614,
+        kind: 'arbitrum',
         inbox: '0xaAe29B0366299461418F5324a79Afc425BE5ae21',
+        messenger: ZERO,
         rpcEnv: 'ARBITRUM_SEPOLIA_RPC_URL',
         explorer: 'https://sepolia.arbiscan.io',
       },
       {
         name: 'Robinhood Chain testnet',
         chainId: 46630,
+        kind: 'arbitrum',
         inbox: '0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4',
+        messenger: ZERO,
         rpcEnv: 'ROBINHOOD_TESTNET_RPC_URL',
         explorer: 'https://explorer.testnet.chain.robinhood.com',
+      },
+      {
+        name: 'Base Sepolia',
+        chainId: 84532,
+        kind: 'op',
+        inbox: ZERO,
+        messenger: '0xC34855F4De64F1840e5686e64278da901e261f20',
+        rpcEnv: 'BASE_SEPOLIA_RPC_URL',
+        explorer: 'https://sepolia.basescan.org',
       },
     ],
   },
@@ -81,16 +101,29 @@ export const NETWORKS: Record<string, NetworkDef> = {
       {
         name: 'Arbitrum One',
         chainId: 42161,
+        kind: 'arbitrum',
         inbox: '0x4Dbd4fc535Ac27206064B68FfCf827b0A60BAB3f',
+        messenger: ZERO,
         rpcEnv: 'ARBITRUM_RPC_URL',
         explorer: 'https://arbiscan.io',
       },
       {
         name: 'Robinhood Chain',
         chainId: 4663,
+        kind: 'arbitrum',
         inbox: '0x1A07cc4BD17E0118BdB54D70990D2158AbAD7a2D',
+        messenger: ZERO,
         rpcEnv: 'ROBINHOOD_RPC_URL',
         explorer: 'https://explorer.chain.robinhood.com',
+      },
+      {
+        name: 'Base',
+        chainId: 8453,
+        kind: 'op',
+        inbox: ZERO,
+        messenger: '0x866E82a600A1414e583f7F13623F1aC5d58b0Afa',
+        rpcEnv: 'BASE_RPC_URL',
+        explorer: 'https://basescan.org',
       },
     ],
   },
@@ -194,7 +227,9 @@ async function main() {
     targets: cfg.targets.map((t) => ({
       name: t.name,
       chainId: t.chainId,
+      kind: t.kind,
       inbox: t.inbox,
+      messenger: t.messenger,
       relay: t.relay,
       mirror: t.mirror,
       rpcEnv: t.rpcEnv,

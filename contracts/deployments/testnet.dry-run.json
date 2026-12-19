@@ -74,13 +74,45 @@
       "counter": 5,
       "qx": "0x8392a33a9e9a216a78dee09f5a08abdc2635b5a92ac579d7a88f6757f977c743",
       "qy": "0x1fa5c6c3e7497dd982c4a7f0123f11a764e69de690389b96359a45fa4e68412c"
+    },
+    {
+      "curve": "Warn112",
+      "bits": 112,
+      "tier": 0,
+      "level": 1,
+      "useEcrecover": false,
+      "p": "0x000000000000000000000000000000000000ffffffffffffffffffffffffff43",
+      "n": "0x000000000000000000000000000000000001000000000000010de73b2b8cd925",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000002",
+      "gx": "0x0000000000000000000000000000000000000000000000000000000000000002",
+      "gy": "0x000000000000000000000000000000000000d9700600320e1e9a22803028f002",
+      "counter": 2,
+      "qx": "0x000000000000000000000000000000000000ef4f8a8d9ea9b9ab3aa1d31023e8",
+      "qy": "0x000000000000000000000000000000000000154d00f529b999b79e3f1c5a46a8"
+    },
+    {
+      "curve": "Warn128",
+      "bits": 128,
+      "tier": 0,
+      "level": 2,
+      "useEcrecover": false,
+      "p": "0x00000000000000000000000000000000ffffffffffffffffffffffffffffad47",
+      "n": "0x000000000000000000000000000000010000000000000001e246bc1979c3bb07",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000007",
+      "gx": "0x0000000000000000000000000000000000000000000000000000000000000001",
+      "gy": "0x000000000000000000000000000000001ad2390df1bdfe422d7411186179fb92",
+      "counter": 2,
+      "qx": "0x000000000000000000000000000000006380561cec2dbd9a6d5e135944593119",
+      "qy": "0x00000000000000000000000000000000cc37a4263ef2609dd664d0af0703371a"
     }
   ],
   "targets": [
     {
       "name": "Arbitrum Sepolia",
       "chainId": 421614,
+      "kind": "arbitrum",
       "inbox": "0xaAe29B0366299461418F5324a79Afc425BE5ae21",
+      "messenger": "0x0000000000000000000000000000000000000000",
       "rpcEnv": "ARBITRUM_SEPOLIA_RPC_URL",
       "explorer": "https://sepolia.arbiscan.io",
       "relaySalt": "0x000000000000000000000000000000000000dEaD0072656c6179343231363134",
@@ -91,11 +123,26 @@
     {
       "name": "Robinhood Chain testnet",
       "chainId": 46630,
+      "kind": "arbitrum",
       "inbox": "0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4",
+      "messenger": "0x0000000000000000000000000000000000000000",
       "rpcEnv": "ROBINHOOD_TESTNET_RPC_URL",
       "explorer": "https://explorer.testnet.chain.robinhood.com",
       "relaySalt": "0x000000000000000000000000000000000000dEaD0072656c6179343636333000",
       "relay": "0xaa954c168CEa383020DBBFc9e42B6FE56e00c680",
+      "mirrorSalt": "0x000000000000000000000000000000000000dEaD006d6972726f722e76310000",
+      "mirror": "0xF6274fF2c77b2A0Ada3Ccf88A5EABf132C4A50c9"
+    },
+    {
+      "name": "Base Sepolia",
+      "chainId": 84532,
+      "kind": "op",
+      "inbox": "0x0000000000000000000000000000000000000000",
+      "messenger": "0xC34855F4De64F1840e5686e64278da901e261f20",
+      "rpcEnv": "BASE_SEPOLIA_RPC_URL",
+      "explorer": "https://sepolia.basescan.org",
+      "relaySalt": "0x000000000000000000000000000000000000dEaD0072656c6179383435333200",
+      "relay": "0x0bC1142E02912CBe8940Eb324b55C29Fc9090e1a",
       "mirrorSalt": "0x000000000000000000000000000000000000dEaD006d6972726f722e76310000",
       "mirror": "0xF6274fF2c77b2A0Ada3Ccf88A5EABf132C4A50c9"
     }

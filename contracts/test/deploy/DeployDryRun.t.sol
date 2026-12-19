@@ -7,11 +7,25 @@ import {DavyLamp} from "../../src/DavyLamp.sol";
 import {DavyLampMirror} from "../../src/mirrors/DavyLampMirror.sol";
 import {DavyLampArbitrumRelay} from "../../src/relay/DavyLampArbitrumRelay.sol";
 import {IArbitrumInbox} from "../../src/relay/IArbitrumInbox.sol";
+import {DavyLampOpRelay} from "../../src/relay/DavyLampOpRelay.sol";
 
-/// @notice Dry run of the testnet deployment on forks of Sepolia, Arbitrum Sepolia and Robinhood Chain
-///         testnet: the real CreateX, the real Inboxes, no funds. Deploys the lamp and relays on Sepolia at the
-///         predicted addresses, sends a real retryable ticket through each Inbox, deploys each mirror at its
-///         predicted address and delivers the ticket's payload from the relay's alias.
+interface IL2Messenger {
+    function relayMessage(
+        uint256 nonce,
+        address sender,
+        address target,
+        uint256 value,
+        uint256 minGasLimit,
+        bytes calldata message
+    ) external payable;
+}
+
+/// @notice Dry run of the testnet deployment on forks of Sepolia, Arbitrum Sepolia, Robinhood Chain testnet
+///         and Base Sepolia: the real CreateX, the real Inboxes and messengers, no funds. Deploys the lamp and
+///         relays on Sepolia at the predicted addresses, sends a real retryable ticket through each Inbox and a
+///         real message through Base's L1 messenger, deploys each mirror at its predicted address, and delivers
+///         the payload the way each rollup does: from the relay's alias on Arbitrum chains, through the real L2
+///         messenger on Base.
 ///         Runs when SEPOLIA_RPC_URL is set; the L2 RPCs default to public endpoints.
 contract DeployDryRunTest is Test, DavyDeployer {
     uint160 internal constant ALIAS_OFFSET = uint160(0x1111000000000000000000000000000000001111);
@@ -37,6 +51,7 @@ contract DeployDryRunTest is Test, DavyDeployer {
         if (chainId == 46630) {
             return vm.envOr("ROBINHOOD_TESTNET_RPC_URL", string("https://rpc.testnet.chain.robinhood.com"));
         }
+        if (chainId == 84532) return vm.envOr("BASE_SEPOLIA_RPC_URL", string("https://sepolia.base.org"));
         revert UnknownChain(chainId);
     }
 
@@ -50,7 +65,7 @@ contract DeployDryRunTest is Test, DavyDeployer {
         vm.startPrank(deployer);
         (address lamp, address[] memory relays) = _deployL1(json);
         vm.stopPrank();
-        assertEq(DavyLamp(payable(lamp)).rungCount(), 4);
+        assertEq(DavyLamp(payable(lamp)).rungCount(), 6);
         assertEq(DavyLamp(payable(lamp)).threatLevel(), 0);
 
         // Idempotent: a rerun deploys nothing and checks what exists.
@@ -58,7 +73,16 @@ contract DeployDryRunTest is Test, DavyDeployer {
         _deployL1(json);
 
         bytes[] memory payloads = new bytes[](ts.length);
+        uint256 opGasLimit;
         for (uint256 i = 0; i < ts.length; ++i) {
+            if (ts[i].op) {
+                DavyLampOpRelay opRelay = DavyLampOpRelay(relays[i]);
+                payloads[i] = opRelay.payload();
+                opGasLimit = opRelay.MIN_GAS_LIMIT();
+                vm.prank(makeAddr("keeper"));
+                opRelay.relay();
+                continue;
+            }
             DavyLampArbitrumRelay relay = DavyLampArbitrumRelay(relays[i]);
             payloads[i] = relay.payload();
             uint256 sub =
@@ -81,13 +105,27 @@ contract DeployDryRunTest is Test, DavyDeployer {
             assertEq(mirror, ts[i].mirror);
             assertEq(DavyLampMirror(mirror).L1_RELAY(), relays[i]);
 
-            address alias_;
-            unchecked {
-                alias_ = address(uint160(relays[i]) + ALIAS_OFFSET);
+            bool ok;
+            if (ts[i].op) {
+                // The L2 messenger accepts relayMessage from the aliased L1 messenger, as a deposit arrives.
+                address aliasedMessenger;
+                unchecked {
+                    aliasedMessenger = address(uint160(ts[i].messenger) + ALIAS_OFFSET);
+                }
+                vm.prank(aliasedMessenger);
+                IL2Messenger(0x4200000000000000000000000000000000000007)
+                    .relayMessage((uint256(1) << 240) | 1, relays[i], mirror, 0, opGasLimit, payloads[i]);
+                ok = DavyLampMirror(mirror).observedAt() != 0;
+                assertTrue(ok, "delivery through the L2 messenger");
+            } else {
+                address alias_;
+                unchecked {
+                    alias_ = address(uint160(relays[i]) + ALIAS_OFFSET);
+                }
+                vm.prank(alias_);
+                (ok,) = mirror.call(payloads[i]);
+                assertTrue(ok, "delivery from the alias");
             }
-            vm.prank(alias_);
-            (bool ok,) = mirror.call(payloads[i]);
-            assertTrue(ok, "delivery from the alias");
             assertGt(DavyLampMirror(mirror).observedAt(), 0);
             assertEq(DavyLampMirror(mirror).threatLevel(), 0);
 

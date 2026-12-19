@@ -250,7 +250,9 @@ deployer can take them. The mirror has one address on every L2; each L2 has its 
    Announce the round in advance and publish the file before deploying; anyone can recompute it.
 2. **Ethereum first:** `DAVY_NETWORK=testnet forge script script/Deploy.s.sol --rpc-url sepolia --account
    <keystore> --gas-estimate-multiplier 110 --broadcast` deploys the lamp and the relays.
-3. **Then each L2**, same command with that L2's RPC: deploys its mirror.
+3. **Then each L2**, same command with that L2's RPC: deploys its mirror. Arbitrum-family targets get
+   `DavyLampMirror`, OP Stack targets (Base) `DavyLampOpMirror`, chosen by each target's `kind` in the file;
+   the mirror's address is the same on every L2.
 
 Each step checks that the deployed address equals the predicted one and reverts in simulation otherwise.
 Reruns skip what exists after checking it matches the file.
@@ -261,12 +263,14 @@ Reruns skip what exists after checking it matches the file.
    covers them all); Blockscout chains need nothing. `--check` only reports. An Etherscan "similar match" counts
    as unverified, because it shows another contract's constructor arguments.
 
-| Network | L2 | Delayed Inbox (verified: `bridge().rollup().chainId()`) |
+| Network | L2 | Delayed Inbox (verified: `bridge().rollup().chainId()`) or OP Stack messenger (verified both ways: `OTHER_MESSENGER()`) |
 |---|---|---|
 | Sepolia | Arbitrum Sepolia (421614) | `0xaAe29B0366299461418F5324a79Afc425BE5ae21` |
 | Sepolia | Robinhood Chain testnet (46630) | `0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4` |
+| Sepolia | Base Sepolia (84532), OP Stack | `L1CrossDomainMessenger` `0xC34855F4De64F1840e5686e64278da901e261f20` |
 | Ethereum | Arbitrum One (42161) | `0x4Dbd4fc535Ac27206064B68FfCf827b0A60BAB3f` |
 | Ethereum | Robinhood Chain (4663) | `0x1A07cc4BD17E0118BdB54D70990D2158AbAD7a2D` |
+| Ethereum | Base (8453), OP Stack | `L1CrossDomainMessenger` `0x866E82a600A1414e583f7F13623F1aC5d58b0Afa` |
 
 **Dry run.** `SEPOLIA_RPC_URL=... forge test --match-contract DeployDryRun` forks Sepolia, Arbitrum Sepolia
 and Robinhood Chain testnet, deploys everything at the predicted addresses through the real CreateX, sends a
