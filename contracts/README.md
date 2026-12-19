@@ -255,6 +255,12 @@ deployer can take them. The mirror has one address on every L2; each L2 has its 
 Each step checks that the deployed address equals the predicted one and reverts in simulation otherwise.
 Reruns skip what exists after checking it matches the file.
 
+4. **Verify the source:** `bun script/verify.ts` verifies every contract the deploy scripts created, on each
+   chain's explorer, from the broadcast records in `broadcast/`. It recovers the constructor arguments from the
+   deploy transactions, so there is nothing to type in. Etherscan chains need `ETHERSCAN_API_KEY` (one v2 key
+   covers them all); Blockscout chains need nothing. `--check` only reports. An Etherscan "similar match" counts
+   as unverified, because it shows another contract's constructor arguments.
+
 | Network | L2 | Delayed Inbox (verified: `bridge().rollup().chainId()`) |
 |---|---|---|
 | Sepolia | Arbitrum Sepolia (421614) | `0xaAe29B0366299461418F5324a79Afc425BE5ae21` |

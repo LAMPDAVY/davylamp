@@ -5,7 +5,8 @@
   "scripts": {
     "derive:test": "bun script/derive-points.ts --test",
     "derive": "bun script/derive-points.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "bun script/verify.ts"
   },
   "devDependencies": {
     "@noble/curves": "^2.5.0",
