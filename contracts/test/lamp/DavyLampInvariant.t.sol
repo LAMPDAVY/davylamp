@@ -5,7 +5,21 @@ import {Test} from "forge-std/Test.sol";
 import {DavyLamp} from "../../src/DavyLamp.sol";
 import {KnownKeyLamp, LampFixtures} from "./LampFixtures.sol";
 
-/// @dev Random funders, committers and revealers, some with right keys, some with wrong ones.
+/// @dev A solver whose receive function can be switched off, to exercise the `owed` fallback.
+contract SwitchableSolver {
+    bool public accepting;
+
+    function setAccepting(bool on) external {
+        accepting = on;
+    }
+
+    receive() external payable {
+        require(accepting, "closed");
+    }
+}
+
+/// @dev Random funders, committers and revealers, some with right keys, some with wrong ones. One solver is a
+///      contract that may refuse ETH, so failed payouts and later withdrawals are exercised too.
 contract LampHandler is Test, LampFixtures {
     DavyLamp public lamp;
     address[] public actors;
@@ -14,13 +28,33 @@ contract LampHandler is Test, LampFixtures {
     uint256 public totalFunded;
     uint256 public totalPaid;
     uint256 public trips;
+    uint256 public owedPayouts;
+    uint256 public withdrawals;
     mapping(uint8 => uint256) public payouts;
+    SwitchableSolver public switchable;
 
     constructor(DavyLamp l) {
         lamp = l;
         for (uint256 i = 0; i < 3; ++i) {
             actors.push(makeAddr(string.concat("actor", vm.toString(i))));
         }
+        switchable = new SwitchableSolver();
+        actors.push(address(switchable));
+    }
+
+    function actorCount() external view returns (uint256) {
+        return actors.length;
+    }
+
+    function withdraw(uint256 actorSeed) external {
+        address a = actors[actorSeed % actors.length];
+        uint256 before = a.balance;
+        vm.prank(a);
+        try lamp.withdraw() {
+            uint256 paid = a.balance - before;
+            totalPaid += paid;
+            withdrawals++;
+        } catch {}
     }
 
     function fund(uint256 actorSeed, uint8 id, uint96 amount) external {
@@ -34,17 +68,21 @@ contract LampHandler is Test, LampFixtures {
         } catch {}
     }
 
-    function claim(uint256 actorSeed, uint8 id, bool rightKey, bytes32 salt) external {
+    /// @param accepting Whether the contract solver takes ETH during this claim.
+    function claim(uint256 actorSeed, uint8 id, bool rightKey, bytes32 salt, bool accepting) external {
         id = uint8(bound(id, 0, 3));
+        switchable.setAccepting(accepting);
         address a = actors[actorSeed % actors.length];
         uint256 k = rightKey ? knownK(id) : knownK(id) ^ 1;
         vm.prank(a);
         try lamp.commit(lamp.commitmentOf(id, k, a, salt)) {} catch {}
         vm.roll(vm.getBlockNumber() + 1);
         uint256 before = a.balance;
+        uint256 owedBefore = lamp.owed(a);
         vm.prank(a);
         try lamp.reveal(id, k, salt) {
             trips++;
+            if (lamp.owed(a) > owedBefore) owedPayouts++;
             uint256 paid = a.balance - before;
             payouts[id] += paid;
             totalPaid += paid;
@@ -66,6 +104,12 @@ contract DavyLampInvariantTest is Test, LampFixtures {
         lamp = new KnownKeyLamp(knownArmed());
         handler = new LampHandler(lamp);
         targetContract(address(handler));
+        // Only the actions; the handler's getters would dilute the calls.
+        bytes4[] memory actions = new bytes4[](3);
+        actions[0] = LampHandler.fund.selector;
+        actions[1] = LampHandler.claim.selector;
+        actions[2] = LampHandler.withdraw.selector;
+        targetSelector(FuzzSelector({addr: address(handler), selectors: actions}));
     }
 
     /// @dev Guards against a vacuous run: the handler must actually trip rungs.
@@ -89,7 +133,8 @@ contract DavyLampInvariantTest is Test, LampFixtures {
         assertEq(lamp.threatLevel(), expected);
     }
 
-    /// @dev Every wei funded is either still in an untripped rung or was paid out; none is stuck or lost.
+    /// @dev Every wei funded is in an untripped rung, owed to a solver whose payout failed, or paid out; none
+    ///      is stuck or lost.
     function invariant_fundsConserved() public view {
         uint256 held;
         for (uint8 id = 0; id < 4; ++id) {
@@ -97,7 +142,11 @@ contract DavyLampInvariantTest is Test, LampFixtures {
             if (r.tripped) assertEq(r.bounty, 0, "tripped rung keeps no bounty");
             held += r.bounty;
         }
-        assertEq(address(lamp).balance, held, "balance equals open bounties");
-        assertEq(handler.totalFunded(), held + handler.totalPaid(), "funded = held + paid");
+        uint256 owed;
+        for (uint256 i = 0; i < handler.actorCount(); ++i) {
+            owed += lamp.owed(handler.actors(i));
+        }
+        assertEq(address(lamp).balance, held + owed, "balance equals open bounties plus owed");
+        assertEq(handler.totalFunded(), held + owed + handler.totalPaid(), "funded = held + owed + paid");
     }
 }
