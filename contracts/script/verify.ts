@@ -28,6 +28,8 @@ const EXPLORERS: Record<number, Explorer> = {
   11155111: { kind: "etherscan" },
   42161: { kind: "etherscan" },
   421614: { kind: "etherscan" },
+  8453: { kind: "etherscan" },
+  84532: { kind: "etherscan" },
   4663: { kind: "blockscout", url: "https://explorer.chain.robinhood.com" },
   46630: { kind: "blockscout", url: "https://explorer.testnet.chain.robinhood.com" },
 }
@@ -36,7 +38,8 @@ const CREATEX = "0xba5ed099633d3b313e4d5f7bdc1305d3c28ba5ed"
 const createxAbi = parseAbi(["function deployCreate3(bytes32 salt, bytes initCode) payable returns (address)"])
 
 type Artifact = { name: string; path: string; creation: string; compiler: string; license: string }
-type Target = { chainId: number; address: string; artifact: Artifact; args: string }
+/** `artifact` is null when today's sources no longer build the deployed code (they changed since). */
+type Target = { chainId: number; address: string; artifact: Artifact | null; args: string }
 
 const root = new URL("..", import.meta.url).pathname
 const checkOnly = process.argv.includes("--check")
@@ -84,14 +87,13 @@ function targets(all: Artifact[]): Target[] {
           if (!created) continue
           const { args } = decodeFunctionData({ abi: createxAbi, data: tx.transaction.input as Hex })
           const init = (args[1] as string).replace(/^0x/, "")
-          const artifact = all.find((a) => init.startsWith(a.creation))
-          if (!artifact) throw new Error(`${chain} ${created.address}: no artifact matches its init code`)
+          const artifact = all.find((a) => init.startsWith(a.creation)) ?? null
           const address = created.address as string
           seen.set(`${chainId}:${address.toLowerCase()}`, {
             chainId,
             address,
             artifact,
-            args: init.slice(artifact.creation.length),
+            args: artifact ? init.slice(artifact.creation.length) : '',
           })
         }
       }
@@ -123,7 +125,9 @@ async function isVerified(t: Target): Promise<boolean> {
   return d.is_verified === true
 }
 
-function verify(t: Target): void {
+function verify(target: Target): void {
+  if (!target.artifact) throw new Error("no artifact builds this contract's code")
+  const t = { ...target, artifact: target.artifact }
   const ex = EXPLORERS[t.chainId]!
   const id = `${t.artifact.path}:${t.artifact.name}`
   if (ex.kind === "etherscan") {
@@ -165,10 +169,15 @@ function verify(t: Target): void {
 const list = targets(artifacts())
 let failed = 0
 for (const t of list) {
-  const label = `${t.chainId} ${t.artifact.name} ${t.address}`
+  const label = `${t.chainId} ${t.artifact?.name ?? 'contract'} ${t.address}`
   try {
     if (await isVerified(t)) {
-      console.log(`verified   ${label}`)
+      console.log(`verified   ${label}${t.artifact ? '' : ' (sources changed since; it was verified from the commit it was built from)'}`)
+      continue
+    }
+    if (!t.artifact) {
+      console.log(`failed     ${label}: today's sources do not build its code; verify it from the commit it was built from`)
+      failed++
       continue
     }
     if (checkOnly) {
