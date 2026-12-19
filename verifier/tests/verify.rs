@@ -20,7 +20,17 @@ fn curve_parameters_are_sound() {
 fn warning_curves_follow_the_rule_and_sit_below_the_armed_rungs() {
     let cs = curves();
     let names: Vec<&str> = cs.iter().map(|c| c.name).collect();
-    assert_eq!(names, ["Secp160k1", "Secp192k1", "Secp224k1", "Secp256k1", "Warn112", "Warn128"]);
+    assert_eq!(
+        names,
+        [
+            "Secp160k1",
+            "Secp192k1",
+            "Secp224k1",
+            "Secp256k1",
+            "Warn112",
+            "Warn128"
+        ]
+    );
     for c in &cs[4..] {
         davy_verify::training::check_rule_curve(c, 128).unwrap();
         assert!(c.bits < cs[0].bits);
