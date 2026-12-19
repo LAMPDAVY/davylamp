@@ -36,6 +36,8 @@ abstract contract DavyGuard {
     /// @notice Runs the function only once the threat level has reached `level`, e.g. a quantum-safe
     ///         recovery path that should open only after the lamp has tripped.
     /// @dev Needs no freshness check: levels never decrease, so an old reading at or above `level` stays true.
+    // For integrators: unused inside this repository's own contracts, tested in DavyGuard.t.sol and by Halmos.
+    // wake-disable-next-line unused-modifier
     modifier whenThreatAtLeast(uint8 level) {
         uint8 t = DAVY_SIGNAL.threatLevel();
         if (t < level) revert DavyThreat(t, level);

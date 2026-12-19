@@ -27,9 +27,6 @@ library DrandQuicknet {
     /// @notice RFC 9380 domain separation tag used by drand for G1 signatures (43 bytes).
     bytes internal constant DST = "BLS_SIG_BLS12381G1_XMD:SHA-256_SSWU_RO_NUL_";
 
-    uint256 internal constant GENESIS_TIME = 1692803367;
-    uint256 internal constant PERIOD = 3;
-
     /// @dev BLS12-381 base field modulus p, as 48 big-endian bytes.
     bytes internal constant P =
         hex"1a0111ea397fe69a4b1ba7b6434bacd764774b84f38512bf6730d2a0f6b0f6241eabfffeb153ffffb9feffffffffaaab";
@@ -68,12 +65,6 @@ library DrandQuicknet {
         // The precompile fails on points off the curve or outside the subgroup, and returns 0 on a bad pairing.
         if (!ok || out.length != 32 || abi.decode(out, (uint256)) != 1) revert InvalidSignature();
         randomness = sha256(compress(signature));
-    }
-
-    /// @notice Unix time at which drand publishes `round`.
-    function roundTime(uint64 round) internal pure returns (uint256) {
-        if (round == 0) revert BadRound();
-        return GENESIS_TIME + (uint256(round) - 1) * PERIOD;
     }
 
     /// @notice ZCash-style 48-byte compression of a G1 point given in EIP-2537 encoding.

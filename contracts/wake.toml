@@ -1,0 +1,25 @@
+# Wake (Ackee Blockchain) static analysis, run in CI next to Slither: `wake detect all`, any detection fails.
+# Settings mirror foundry.toml so Wake analyses the code that is deployed.
+[compiler.solc]
+exclude_paths = ["test", "script", "node_modules", "lib"]
+remappings = [
+    "forge-std/=lib/forge-std/src/",
+    "safe-smart-account/=lib/safe-smart-account/contracts/",
+]
+evm_version = "prague"
+via_IR = true
+target_version = "0.8.30"
+
+[compiler.solc.optimizer]
+enabled = true
+runs = 200
+
+[compiler.solc.metadata]
+append_CBOR = false
+use_literal_content = false
+bytecode_hash = "none"
+
+[detectors]
+exclude = []
+ignore_paths = ["test", "script", "lib"]
+exclude_paths = ["test", "script", "node_modules", "lib"]

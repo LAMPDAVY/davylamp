@@ -257,6 +257,8 @@ contract DavyTrainingGround {
         return x < cv.p && y < cv.p && mulmod(y, y, cv.p) == PointDerivation.rhs(x, cv.b, cv.p);
     }
 
+    // `len` is a named return that starts at zero, so v = 0 returns 0.
+    // wake-disable-next-line missing-return
     function _bitLength(uint256 v) private pure returns (uint16 len) {
         while (v != 0) {
             ++len;

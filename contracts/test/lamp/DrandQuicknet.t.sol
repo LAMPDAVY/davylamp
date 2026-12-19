@@ -17,10 +17,6 @@ contract DrandHarness {
     function compress(bytes memory point) external pure returns (bytes memory) {
         return DrandQuicknet.compress(point);
     }
-
-    function roundTime(uint64 round) external pure returns (uint256) {
-        return DrandQuicknet.roundTime(round);
-    }
 }
 
 /// @dev Vectors come from real quicknet rounds, checked with @noble/curves (script/drand-vectors.ts).
@@ -106,11 +102,6 @@ contract DrandQuicknetTest is Test {
         sig[0] = 0x01;
         vm.expectRevert(DrandQuicknet.BadEncoding.selector);
         h.compress(sig);
-    }
-
-    function test_roundTime() public view {
-        assertEq(h.roundTime(1), 1692803367);
-        assertEq(h.roundTime(34000000), 1692803367 + 33999999 * 3);
     }
 
     function test_gas_verify() public {

@@ -29,7 +29,7 @@ The freeze commit will be named here; until then, `main`.
 | `src/verifiers/KoblitzMul.sol` | 71 | `k · G == Q` on `y² = x³ + b` over a prime field: Jacobian double-and-add with mixed addition. |
 | `src/verifiers/Secp256k1Ecrecover.sol` | 12 | `k · G == Q` on secp256k1 through `ecrecover` (R = G, h = 0, s = k · Gx mod n). |
 | `src/lib/PointDerivation.sol` | 40 | Checks a target point is the try-and-increment hash of the seed: candidate, curve equation, even root, and that every earlier candidate was a non-residue. |
-| `src/lib/DrandQuicknet.sol` | 99 | Verifies a drand quicknet signature with the EIP-2537 precompiles (RFC 9380 hash to G1, pairing), compresses it and returns the randomness. |
+| `src/lib/DrandQuicknet.sol` | 93 | Verifies a drand quicknet signature with the EIP-2537 precompiles (RFC 9380 hash to G1, pairing), compresses it and returns the randomness. |
 | `src/relay/DavyLampArbitrumRelay.sol` | 36 | Permissionless: reads the lamp and sends its levels to one mirror as a retryable ticket. |
 | `src/mirrors/DavyLampMirror.sol` | 34 | Accepts updates only from the relay's alias; every field moves only forward; `isFresh(maxAge)`. |
 | `src/guard/DavyGuard.sol` | 35 | Abstract guard: `whenThreatBelow`, `whenThreatAtLeast`, staleness check, fails closed. |
@@ -37,7 +37,7 @@ The freeze commit will be named here; until then, `main`.
 | `src/interfaces/IDavyLamp.sol`, `IDavyLampSignal.sol`, `IDavyLampMirror.sol` | 26 | Events, errors and the read interface integrators use. |
 | `src/relay/IArbitrumInbox.sol`, `src/integrations/safe/ISafeInterfaces.sol` | 47 | External interfaces (Arbitrum Inbox, Safe, Zodiac Delay). |
 | `script/DavyDeployer.sol` | 131 | Deployment through CreateX CREATE3; every address must equal the one predicted in `deployments/<network>.json`. Optional: in scope if the quote allows. |
-| **Total** | **668** (+131) | |
+| **Total** | **662** (+131) | |
 
 **Out of scope:** `src/training/DavyTrainingGround.sol` (testnet only, holds no value, cannot touch any level),
 `src/examples/GuardedVault.sol` (documentation example), tests, the off-chain keeper, site, index scanner,
@@ -57,6 +57,7 @@ FOUNDRY_PROFILE=ci forge test       # fuzz 10,000 runs, invariant 1,000 runs
 ETH_RPC_URL=<ethereum rpc> forge test --match-path test/relay/DavyLampRelay.t.sol   # real Inboxes; skipped without it
 halmos --match-contract SymbolicTest --default-bytes-lengths 0,3,4,36,100
 slither .                           # config in slither.config.json, fails on pedantic
+wake detect all                     # Wake (Ackee), config in wake.toml, any detection fails
 cd ../verifier && cargo test        # independent Rust check of points and curves
 ```
 
@@ -149,7 +150,7 @@ These are deliberate. Reports that only restate them will be closed as known.
     about 2.4 million gas to the deployment and put the Sepolia deployment over the EIP-7825 cap. The deploy
     config takes them from fixed constants and the Rust verifier checks them. A wrong armed order could only
     shrink the set of accepted keys (`test_armedRungsSkipTheOrderCheck`).
-14. **Static-analysis suppressions** are inline and each carries its reason (`grep -rn "slither-disable\|forge-lint: disable" src`).
+14. **Static-analysis suppressions** are inline and each carries its reason (`grep -rn "slither-disable\|wake-disable\|forge-lint: disable" src`).
 
 ## Freeze checklist
 

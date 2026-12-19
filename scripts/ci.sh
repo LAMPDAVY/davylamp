@@ -41,6 +41,13 @@ if [ -x "$SLITHER" ]; then
 else
   echo "slither not installed locally; CI runs it (pip install slither-analyzer==0.11.6)"
 fi
+echo "== wake"
+WAKE="$(command -v wake || echo "$HOME/.venvs/wake/bin/wake")"
+if [ -x "$WAKE" ]; then
+  "$WAKE" detect all > "${TMPDIR:-/tmp}/davy-wake.log" 2>&1 || { cat "${TMPDIR:-/tmp}/davy-wake.log"; exit 1; }
+else
+  echo "wake not installed locally; CI runs it (pip install eth-wake==5.0.0)"
+fi
 echo "== halmos"
 HALMOS="$(command -v halmos || echo "$HOME/.venvs/halmos/bin/halmos")"
 if [ -x "$HALMOS" ]; then

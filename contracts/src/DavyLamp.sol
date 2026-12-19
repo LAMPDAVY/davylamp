@@ -175,6 +175,8 @@ contract DavyLamp is IDavyLamp {
         // Interaction. All state is final, so re-entry gains nothing. A solver that cannot receive ETH keeps
         // its claim in `owed` instead of blocking the trip.
         if (bounty != 0) {
+            // A re-entrant call finds the rung tripped and the commitment deleted (test_reentryOnPayoutGainsNothing).
+            // wake-disable-next-line reentrancy
             (bool ok,) = payable(msg.sender).call{value: bounty}("");
             // Writing `owed` after the call is the fallback itself; a re-entrant call finds the rung tripped.
             // slither-disable-next-line reentrancy-benign
@@ -288,6 +290,8 @@ contract DavyLamp is IDavyLamp {
         }
     }
 
+    // `len` is a named return that starts at zero, so v = 0 returns 0.
+    // wake-disable-next-line missing-return
     function _bitLength(uint256 v) private pure returns (uint16 len) {
         while (v != 0) {
             ++len;

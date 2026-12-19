@@ -103,6 +103,21 @@ jobs:
         working-directory: contracts
         run: slither .
 
+  wake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Wake
+        run: pip install eth-wake==5.0.0
+      - name: Wake detectors (any detection fails; suppressions carry their reason inline)
+        working-directory: contracts
+        run: wake detect all
+
   halmos:
     runs-on: ubuntu-latest
     steps:
