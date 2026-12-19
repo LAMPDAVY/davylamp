@@ -47,9 +47,12 @@ function line(r: TargetReport, report: Report, staleSeconds?: number): string {
       parts.push(`  ${what}`);
     }
     if (r.missed) {
-      parts.push(`  an earlier relay carried this state but has not landed: ${tx(explorer, r.missed)}; check its ticket`);
+      const check = r.target.kind === "op" ? "check its message on the L2 messenger" : "check its ticket";
+      parts.push(`  an earlier relay carried this state but has not landed: ${tx(explorer, r.missed)}; ${check}`);
     }
-    if (r.fees) {
+    if (r.fees?.l1Gas !== undefined) {
+      parts.push(`  fees: no ETH sent; about ${r.fees.l1Gas} Ethereum gas buys ${r.fees.gasLimit} L2 gas`);
+    } else if (r.fees) {
       parts.push(
         `  fees: up to ${formatEther(r.fees.value)} ETH (gas ${r.fees.gasLimit} at ${formatGwei(r.fees.maxFeePerGas)} gwei)`,
       );

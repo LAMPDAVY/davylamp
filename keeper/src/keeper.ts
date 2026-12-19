@@ -100,7 +100,7 @@ async function runTarget(
     readMirror(l2, target.mirror).catch((e: unknown) => {
       throw new Error(`reading the copy failed: ${errorText(e)}`);
     }),
-    latestRelay(l1, target.relay, lookback).catch((e: unknown) => {
+    latestRelay(l1, target, lookback).catch((e: unknown) => {
       throw new Error(`reading recent relays on Ethereum failed: ${errorText(e)}`);
     }),
   ]);

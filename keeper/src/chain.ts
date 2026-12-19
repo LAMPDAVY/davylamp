@@ -1,5 +1,5 @@
 import { createWalletClient, type Account, type Address, type Hex, type PublicClient, type Transport } from "viem";
-import { inboxAbi, mirrorAbi, relayAbi, signalAbi } from "./abi";
+import { inboxAbi, mirrorAbi, opRelayAbi, relayAbi, signalAbi } from "./abi";
 import type { Policy, Target } from "./config";
 import { fees, type Fees, type LampState, type MirrorState, type RecentRelay } from "./decide";
 
@@ -25,21 +25,20 @@ export async function readMirror(l2: PublicClient, mirror: Address): Promise<Mir
   return { threat, warning, lastChange, observedAt, receivedAt };
 }
 
-/** The newest Relayed event in the last `lookbackBlocks` L1 blocks, from any sender. */
+/** The newest Relayed event in the last `lookbackBlocks` L1 blocks, from any sender. The two relay kinds emit
+ *  different events (only the Arbitrum one carries a ticket id), so the target's kind picks the ABI. */
 export async function latestRelay(
   l1: PublicClient,
-  relay: Address,
+  target: Pick<Target, "relay" | "kind">,
   lookbackBlocks: bigint,
 ): Promise<RecentRelay | null> {
   const head = await l1.getBlockNumber();
   const fromBlock = head > lookbackBlocks ? head - lookbackBlocks : 0n;
-  const logs = await l1.getContractEvents({
-    address: relay,
-    abi: relayAbi,
-    eventName: "Relayed",
-    fromBlock,
-    toBlock: head,
-  });
+  const query = { address: target.relay, eventName: "Relayed" as const, fromBlock, toBlock: head };
+  const logs =
+    target.kind === "op"
+      ? await l1.getContractEvents({ ...query, abi: opRelayAbi })
+      : await l1.getContractEvents({ ...query, abi: relayAbi });
   const last = logs.at(-1);
   if (!last || last.blockNumber === null) return null;
   const block = await l1.getBlock({ blockNumber: last.blockNumber });
@@ -58,6 +57,9 @@ export async function latestRelay(
  * gas price. Margins come from the policy.
  */
 export async function quote(l1: PublicClient, l2: PublicClient, target: Target, policy: Policy): Promise<Fees> {
+  if (target.kind === "op") return quoteOp(l1, target);
+  if (!target.inbox) throw new Error(`${target.name}: no inbox in the deployment file`);
+  const inbox = target.inbox;
   const [payload, block, alias] = await Promise.all([
     l1.readContract({ address: target.relay, abi: relayAbi, functionName: "payload" }),
     l1.getBlock(),
@@ -67,7 +69,7 @@ export async function quote(l1: PublicClient, l2: PublicClient, target: Target, 
   const length = BigInt((payload.length - 2) / 2);
   const [submission, gas, gasPrice] = await Promise.all([
     l1.readContract({
-      address: target.inbox,
+      address: inbox,
       abi: inboxAbi,
       functionName: "calculateRetryableSubmissionFee",
       args: [length, baseFee],
@@ -81,6 +83,15 @@ export async function quote(l1: PublicClient, l2: PublicClient, target: Target, 
   return fees(submission, gas, gasPrice, policy);
 }
 
+/** OP Stack: no fee to price. The relay buys its fixed L2 gas with Ethereum gas, estimated here for the report. */
+async function quoteOp(l1: PublicClient, target: Target): Promise<Fees> {
+  const [gasLimit, l1Gas] = await Promise.all([
+    l1.readContract({ address: target.relay, abi: opRelayAbi, functionName: "MIN_GAS_LIMIT" }),
+    l1.estimateContractGas({ address: target.relay, abi: opRelayAbi, functionName: "relay" }),
+  ]);
+  return { maxSubmissionCost: 0n, gasLimit: BigInt(gasLimit), maxFeePerGas: 0n, value: 0n, l1Gas };
+}
+
 /** Sends the relay transaction on Ethereum and waits for it to be mined. */
 export async function sendRelay(
   l1: PublicClient,
@@ -90,6 +101,17 @@ export async function sendRelay(
   f: Fees,
 ): Promise<{ hash: Hex; status: "success" | "reverted" }> {
   const wallet = createWalletClient({ account, transport: l1Transport });
+  if (target.kind === "op") {
+    const { request } = await l1.simulateContract({
+      account,
+      address: target.relay,
+      abi: opRelayAbi,
+      functionName: "relay",
+    });
+    const hash = await wallet.writeContract({ ...request, chain: null });
+    const receipt = await l1.waitForTransactionReceipt({ hash, timeout: 180_000 });
+    return { hash, status: receipt.status };
+  }
   const { request } = await l1.simulateContract({
     account,
     address: target.relay,

@@ -17,7 +17,9 @@ For every mirror in the deployment file:
    new ticket, and the report names the ticket that did not land so someone can redeem or investigate it.
 4. Price the ticket from live values: the Inbox's own submission-fee formula at the current L1 base fee
    (times 3), the mirror's update gas estimated on L2 from the relay's alias (plus 50 percent), and the L2
-   gas price (times 3). The Inbox refunds the unused part to the keeper on L2.
+   gas price (times 3). The Inbox refunds the unused part to the keeper on L2. OP Stack targets (Base,
+   `"kind": "op"` in the deployment file) have nothing to price: `DavyLampOpRelay.relay()` takes no ETH and
+   buys its fixed 120,000 L2 gas with Ethereum gas, about 514,000 gas a relay; the report shows that estimate.
 
 A failure on one mirror is reported and does not stop the others.
 
@@ -104,7 +106,9 @@ bun run --cwd keeper test:e2e  # real relay transactions on anvil (needs anvil a
 
 The end-to-end test deploys a settable lamp, a mock Inbox that checks the ticket value the way Nitro does,
 the relay and the mirror, then drives the keeper through a first heartbeat, a level change, a ticket that
-never lands, a weekly heartbeat and a manual relay, delivering each ticket from the relay's alias.
+never lands, a weekly heartbeat and a manual relay, delivering each ticket from the relay's alias. A second
+scenario runs an OP Stack target: a mock L1 messenger records the message, and a mock L2 messenger at the
+real predeploy address delivers it with the relay as cross-domain sender.
 
 ## Known limits
 

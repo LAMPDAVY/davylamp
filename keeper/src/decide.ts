@@ -62,6 +62,8 @@ export interface Fees {
   gasLimit: bigint;
   maxFeePerGas: bigint;
   value: bigint;
+  /** OP Stack only: Ethereum gas of the relay call, which buys the L2 gas; nothing is sent as value. */
+  l1Gas?: bigint;
 }
 
 /** Applies the policy's margins to current fees. The Inbox refunds whatever the ticket does not use. */

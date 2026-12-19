@@ -26,6 +26,17 @@ export const relayAbi = parseAbi([
   "event Relayed(uint256 indexed ticketId, uint8 threatLevel, uint8 warningLevel, uint64 lastChange)",
 ]);
 
+/** DavyLampOpRelay: no fee arguments, the L2 gas is bought with Ethereum gas inside the deposit. */
+export const opRelayAbi = parseAbi([
+  "function LAMP() view returns (address)",
+  "function MESSENGER() view returns (address)",
+  "function MIRROR() view returns (address)",
+  "function MIN_GAS_LIMIT() view returns (uint32)",
+  "function payload() view returns (bytes)",
+  "function relay()",
+  "event Relayed(uint8 threatLevel, uint8 warningLevel, uint64 lastChange)",
+]);
+
 export const inboxAbi = parseAbi([
   "function calculateRetryableSubmissionFee(uint256 dataLength, uint256 baseFee) view returns (uint256)",
 ]);

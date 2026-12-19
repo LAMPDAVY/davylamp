@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { parseDeployment, parseIds } from "../../src/config";
 import { alerts } from "../../src/format";
+import { publicRpcs } from "../../src/rpc";
 import type { Report } from "../../src/keeper";
 import { isAdmin, parseCommand, secretMatches } from "../../src/telegram";
 import worker, { allowed } from "../../src/worker";
@@ -62,12 +63,34 @@ describe("deployment files", () => {
     expect(() => parseDeployment({ ...base, targets: [t] })).toThrow("targets[0].inbox");
     expect(parseDeployment({ ...base, targets: [] }).lamp).toBeNull();
   });
+
+  test("reads a target's rollup family, Arbitrum when a file predates the field", () => {
+    const base = { network: "t", l1ChainId: 1, lamp: null };
+    const a = "0x0000000000000000000000000000000000000001";
+    const old = { name: "a", chainId: 2, rpcEnv: "X", inbox: a, relay: a, mirror: a };
+    expect(parseDeployment({ ...base, targets: [old] }).targets[0]!.kind).toBe("arbitrum");
+    const op = { name: "Base", chainId: 8453, rpcEnv: "BASE_RPC_URL", kind: "op", messenger: a, relay: a, mirror: a };
+    const parsed = parseDeployment({ ...base, targets: [op] }).targets[0]!;
+    expect(parsed.kind).toBe("op");
+    expect(parsed.messenger).toBe(a);
+    expect(parsed.inbox).toBeUndefined();
+    expect(() => parseDeployment({ ...base, targets: [{ ...op, messenger: undefined }] })).toThrow(
+      "targets[0].messenger",
+    );
+    expect(() => parseDeployment({ ...base, targets: [{ ...op, kind: "zk" }] })).toThrow("targets[0].kind");
+  });
+
+  test("the Base fallbacks are known", () => {
+    expect(publicRpcs.BASE_RPC_URL!.length).toBeGreaterThan(1);
+    expect(publicRpcs.BASE_SEPOLIA_RPC_URL!.length).toBeGreaterThan(1);
+  });
 });
 
 describe("alerts", () => {
   const target = {
     name: "Arbitrum One",
     chainId: 42161,
+    kind: "arbitrum",
     inbox: "0x0000000000000000000000000000000000000001",
     relay: "0x0000000000000000000000000000000000000002",
     mirror: "0x0000000000000000000000000000000000000003",

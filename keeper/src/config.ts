@@ -4,11 +4,15 @@ import { getAddress, isAddress, type Address } from "viem";
 export interface Target {
   name: string;
   chainId: number;
-  /** The chain's Delayed Inbox on Ethereum. */
-  inbox: Address;
-  /** DavyLampArbitrumRelay on Ethereum. */
+  /** Rollup family: Arbitrum Nitro (retryable tickets through the Inbox) or OP Stack (CrossDomainMessenger). */
+  kind: "arbitrum" | "op";
+  /** Arbitrum: the chain's Delayed Inbox on Ethereum. */
+  inbox?: Address;
+  /** OP Stack: the chain's L1CrossDomainMessenger on Ethereum. */
+  messenger?: Address;
+  /** DavyLampArbitrumRelay or DavyLampOpRelay on Ethereum. */
   relay: Address;
-  /** DavyLampMirror on the L2. */
+  /** DavyLampMirror or DavyLampOpMirror on the L2. */
   mirror: Address;
   /** Name of the environment variable that holds the L2's RPC URL. */
   rpcEnv: string;
@@ -67,10 +71,16 @@ export function parseDeployment(raw: unknown): Deployment {
     if (typeof r.name !== "string" || typeof r.chainId !== "number" || typeof r.rpcEnv !== "string") {
       throw new Error(`deployment: targets[${i}] needs name, chainId and rpcEnv`);
     }
+    // Files written before OP Stack targets existed have no kind: they are all Arbitrum.
+    const kind = r.kind === undefined ? "arbitrum" : r.kind;
+    if (kind !== "arbitrum" && kind !== "op") throw new Error(`deployment: targets[${i}].kind must be arbitrum or op`);
     return {
       name: r.name,
       chainId: r.chainId,
-      inbox: addr(r.inbox, `targets[${i}].inbox`),
+      kind,
+      ...(kind === "arbitrum"
+        ? { inbox: addr(r.inbox, `targets[${i}].inbox`) }
+        : { messenger: addr(r.messenger, `targets[${i}].messenger`) }),
       relay: addr(r.relay, `targets[${i}].relay`),
       mirror: addr(r.mirror, `targets[${i}].mirror`),
       rpcEnv: r.rpcEnv,

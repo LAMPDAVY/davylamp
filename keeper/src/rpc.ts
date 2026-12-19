@@ -26,6 +26,12 @@ export const publicRpcs: Record<string, string[]> = {
     "https://arbitrum-sepolia.drpc.org",
   ],
   ROBINHOOD_RPC_URL: ["https://rpc.mainnet.chain.robinhood.com", "https://robinhood.drpc.org", "https://4663.rpc.thirdweb.com"],
+  BASE_RPC_URL: ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.drpc.org"],
+  BASE_SEPOLIA_RPC_URL: [
+    "https://sepolia.base.org",
+    "https://base-sepolia-rpc.publicnode.com",
+    "https://base-sepolia.drpc.org",
+  ],
   ROBINHOOD_TESTNET_RPC_URL: [
     "https://rpc.testnet.chain.robinhood.com",
     "https://robinhood-testnet.drpc.org",

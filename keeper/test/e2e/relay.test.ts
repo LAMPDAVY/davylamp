@@ -28,9 +28,9 @@ const hasAnvil = spawnSync(["which", "anvil"]).exitCode === 0;
 const ready = hasAnvil && existsSync(join(out, "MockSignal.sol/MockSignal.json"));
 if (!ready && process.env.CI) throw new Error("CI must run the keeper end-to-end test: anvil or contract artifacts missing");
 
-function artifact(name: string): { abi: Abi; bytecode: Hex } {
-  const j = JSON.parse(readFileSync(join(out, `${name}.sol/${name}.json`), "utf8"));
-  return { abi: j.abi, bytecode: j.bytecode.object };
+function artifact(name: string, file = `${name}.sol`): { abi: Abi; bytecode: Hex; deployed: Hex } {
+  const j = JSON.parse(readFileSync(join(out, `${file}/${name}.json`), "utf8"));
+  return { abi: j.abi, bytecode: j.bytecode.object, deployed: j.deployedBytecode.object };
 }
 
 // anvil's first default account deploys; the keeper is a fresh key the test funds.
@@ -64,7 +64,7 @@ async function pass(mode: "auto" | "manual" | "status" = "auto"): Promise<Target
     network: "anvil",
     l1ChainId: 31337,
     lamp: signal,
-    targets: [{ name: "L2", chainId: 31337, inbox, relay, mirror, rpcEnv: "L2_RPC_URL" }],
+    targets: [{ name: "L2", chainId: 31337, kind: "arbitrum", inbox, relay, mirror, rpcEnv: "L2_RPC_URL" }],
   };
   const t = await now();
   const env: KeeperEnv = {
@@ -197,6 +197,66 @@ describe.skipIf(!ready)("keeper against anvil", () => {
     expect(retry.decision).toEqual({ relay: true, reason: "change" });
     expect(retry.missed).toBe(first.sent!.hash);
     await deliver(await ticketCount());
+  });
+
+  test("an OP Stack target relays with no ETH and lands through the L2 messenger", async () => {
+    // Base's side of the same flow: the relay goes through a messenger that records the message, and the
+    // "L2" messenger at the real predeploy address delivers it with the relay as cross-domain sender.
+    const L1M = artifact("MockL1Messenger", "DavyLampOpRelay.t.sol");
+    const L2M = artifact("MockL2Messenger", "DavyLampOpRelay.t.sol");
+    const predeploy: Address = "0x4200000000000000000000000000000000000007";
+    await testClient.setCode({ address: predeploy, bytecode: L2M.deployed });
+    const l1Messenger = await deploy(L1M);
+    const nonce = await pub.getTransactionCount({ address: deployer.address });
+    const predicted = getContractAddress({ from: deployer.address, nonce: BigInt(nonce + 1) });
+    const opMirror = await deploy(artifact("DavyLampOpMirror"), [predicted]);
+    const opRelay = await deploy(artifact("DavyLampOpRelay"), [signal, l1Messenger, opMirror]);
+    expect(opRelay).toBe(predicted);
+
+    const base = { name: "Base", chainId: 31337, kind: "op" as const, rpcEnv: "L2_RPC_URL" };
+    const env: KeeperEnv = {
+      deployment: {
+        network: "anvil",
+        l1ChainId: 31337,
+        lamp: signal,
+        targets: [{ ...base, messenger: l1Messenger, relay: opRelay, mirror: opMirror }],
+      },
+      policy: defaultPolicy,
+      l1Urls: [url],
+      rpc: { L2_RPC_URL: [url] },
+      account: keeper,
+    };
+    const t = await now();
+    const before = await pub.getBalance({ address: keeper.address });
+    const r = (await run({ ...env, now: () => t }, "auto")).targets[0]!;
+    if ("error" in r) throw new Error(r.error);
+    expect(r.decision).toEqual({ relay: true, reason: "change" });
+    expect(r.sent?.status).toBe("success");
+    expect(r.fees?.value).toBe(0n);
+    expect(r.fees?.l1Gas).toBeGreaterThan(0n);
+    const receipt = await pub.getTransactionReceipt({ hash: r.sent!.hash as Hex });
+    // Only gas left the keeper's wallet.
+    const spent = before - (await pub.getBalance({ address: keeper.address }));
+    expect(spent).toBe(receipt.gasUsed * receipt.effectiveGasPrice);
+
+    const count = (await pub.readContract({ address: l1Messenger, abi: L1M.abi, functionName: "count" })) as bigint;
+    const m = (await pub.readContract({
+      address: l1Messenger,
+      abi: L1M.abi,
+      functionName: "sent",
+      args: [count - 1n],
+    })) as { from: Address; target: Address; data: Hex; minGasLimit: number };
+    expect(m.from).toBe(opRelay);
+    expect(m.target).toBe(opMirror);
+    const hash = await wallet.writeContract({
+      address: predeploy,
+      abi: L2M.abi,
+      functionName: "deliver",
+      args: [m.from, m.target, m.data],
+    });
+    await pub.waitForTransactionReceipt({ hash });
+    const again = (await run({ ...env, now: () => t }, "auto")).targets[0]!;
+    expect("error" in again || again.decision).toEqual({ relay: false, why: "in-sync" });
   });
 
   test("heartbeat after a week without change; manual relay works when in sync", async () => {

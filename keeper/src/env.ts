@@ -17,6 +17,8 @@ export interface Env {
   ROBINHOOD_RPC_URL?: string;
   ARBITRUM_SEPOLIA_RPC_URL?: string;
   ROBINHOOD_TESTNET_RPC_URL?: string;
+  BASE_RPC_URL?: string;
+  BASE_SEPOLIA_RPC_URL?: string;
   KEEPER_PRIVATE_KEY?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
