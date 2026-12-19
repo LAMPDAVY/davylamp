@@ -8,6 +8,8 @@ pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {DavyLampMirror} from "../../src/mirrors/DavyLampMirror.sol";
+import {DavyLampMirrorBase} from "../../src/mirrors/DavyLampMirrorBase.sol";
+import {DavyLampOpMirror} from "../../src/mirrors/DavyLampOpMirror.sol";
 import {DavyGuard} from "../../src/guard/DavyGuard.sol";
 import {IDavyLampSignal} from "../../src/interfaces/IDavyLampSignal.sol";
 import {DavySafeGuard} from "../../src/integrations/safe/DavySafeGuard.sol";
@@ -90,7 +92,7 @@ contract MirrorSymbolicTest is Test {
     function check_onlyRelayAlias(address caller, uint8 t, uint8 w, uint64 c, uint64 o) public {
         vm.assume(caller != alias_);
         vm.prank(caller);
-        (bool ok,) = address(mirror).call(abi.encodeCall(DavyLampMirror.update, (t, w, c, o)));
+        (bool ok,) = address(mirror).call(abi.encodeCall(DavyLampMirrorBase.update, (t, w, c, o)));
         assert(!ok);
         assert(mirror.threatLevel() == 0 && mirror.observedAt() == 0);
     }
@@ -118,6 +120,33 @@ contract MirrorSymbolicTest is Test {
         } catch {
             assert(false);
         }
+    }
+}
+
+/// @dev Stands in for the L2 messenger predeploy: reports whatever sender the test sets.
+contract SymL2Messenger {
+    address public xDomainMessageSender;
+
+    function setSender(address s) external {
+        xDomainMessageSender = s;
+    }
+}
+
+contract OpMirrorSymbolicTest is Test {
+    address internal constant RELAY = address(0xBEEF);
+    address internal constant L2_MESSENGER = 0x4200000000000000000000000000000000000007;
+
+    /// The OP Stack mirror accepts a delivery exactly when the caller is the messenger predeploy and the
+    /// messenger reports the L1 relay as the message's sender.
+    function check_opOnlyMessengerRelayingTheRelay(address caller, address sender, uint8 t, uint8 w, uint64 c, uint64 o)
+        public
+    {
+        DavyLampOpMirror mirror = new DavyLampOpMirror(RELAY);
+        vm.etch(L2_MESSENGER, address(new SymL2Messenger()).code);
+        SymL2Messenger(L2_MESSENGER).setSender(sender);
+        vm.prank(caller);
+        (bool ok,) = address(mirror).call(abi.encodeCall(DavyLampMirrorBase.update, (t, w, c, o)));
+        assert(ok == (caller == L2_MESSENGER && sender == RELAY));
     }
 }
 
@@ -238,6 +267,6 @@ contract RelaySymbolicTest is Test {
         assert(k.from == address(relay) && k.to == mirror && k.l2CallValue == 0);
         assert(k.excessFeeRefundAddress == caller && k.callValueRefundAddress == caller);
         assert(k.value == value && k.maxSubmissionCost == sub && k.gasLimit == gasLimit && k.maxFeePerGas == fee);
-        assert(keccak256(k.data) == keccak256(abi.encodeCall(DavyLampMirror.update, (t, w, c, now_))));
+        assert(keccak256(k.data) == keccak256(abi.encodeCall(DavyLampMirrorBase.update, (t, w, c, now_))));
     }
 }

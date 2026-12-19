@@ -3,6 +3,7 @@ pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {DavyLampMirror} from "../../src/mirrors/DavyLampMirror.sol";
+import {DavyLampMirrorBase} from "../../src/mirrors/DavyLampMirrorBase.sol";
 import {DavyLampArbitrumRelay} from "../../src/relay/DavyLampArbitrumRelay.sol";
 import {IArbitrumInbox} from "../../src/relay/IArbitrumInbox.sol";
 import {IDavyLampSignal} from "../../src/interfaces/IDavyLampSignal.sol";
@@ -82,7 +83,7 @@ contract DavyLampRelayTest is Test, LampFixtures {
         assertEq(t.maxFeePerGas, 0.1 gwei);
         assertEq(t.value, 0.01 ether);
         assertEq(address(relay).balance, 0);
-        assertEq(t.data, abi.encodeCall(DavyLampMirror.update, (0, 0, lamp.lastChange(), uint64(block.timestamp))));
+        assertEq(t.data, abi.encodeCall(DavyLampMirrorBase.update, (0, 0, lamp.lastChange(), uint64(block.timestamp))));
     }
 
     function test_relay_carriesTrippedLevel() public {
@@ -103,7 +104,7 @@ contract DavyLampRelayTest is Test, LampFixtures {
     }
 
     function test_mirror_constructorRejectsZero() public {
-        vm.expectRevert(DavyLampMirror.ZeroAddress.selector);
+        vm.expectRevert(DavyLampMirrorBase.ZeroAddress.selector);
         new DavyLampMirror(address(0));
     }
 
@@ -117,19 +118,19 @@ contract DavyLampRelayTest is Test, LampFixtures {
     }
 
     function test_update_onlyAlias() public {
-        vm.expectRevert(DavyLampMirror.NotRelay.selector);
+        vm.expectRevert(DavyLampMirrorBase.NotRelay.selector);
         mirror.update(4, 2, 1, 1);
         // The relay's unaliased address is not enough either: that is what an L2 contract at the same
         // address would look like.
         vm.prank(address(relay));
-        vm.expectRevert(DavyLampMirror.NotRelay.selector);
+        vm.expectRevert(DavyLampMirrorBase.NotRelay.selector);
         mirror.update(4, 2, 1, 1);
     }
 
     function testFuzz_update_rejectsOthers(address who) public {
         vm.assume(who != mirror.L1_RELAY_ALIAS());
         vm.prank(who);
-        vm.expectRevert(DavyLampMirror.NotRelay.selector);
+        vm.expectRevert(DavyLampMirrorBase.NotRelay.selector);
         mirror.update(4, 2, 1, 1);
     }
 

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {IDavyLampSignal} from "../interfaces/IDavyLampSignal.sol";
-import {DavyLampMirror} from "../mirrors/DavyLampMirror.sol";
+import {DavyLampMirrorBase} from "../mirrors/DavyLampMirrorBase.sol";
 import {IArbitrumInbox} from "./IArbitrumInbox.sol";
 
 /// @title DavyLampArbitrumRelay
@@ -32,7 +32,7 @@ contract DavyLampArbitrumRelay {
     /// @notice Calldata the mirror receives, for fee estimation (its length sets the submission fee).
     function payload() public view returns (bytes memory) {
         return abi.encodeCall(
-            DavyLampMirror.update,
+            DavyLampMirrorBase.update,
             // uint64 holds timestamps for billions of years.
             // forge-lint: disable-next-line(unsafe-typecast)
             (LAMP.threatLevel(), LAMP.warningLevel(), LAMP.lastChange(), uint64(block.timestamp))
