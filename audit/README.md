@@ -11,6 +11,7 @@ For auditors quoting or reviewing Davy. Everything here is public; the repositor
   [contracts/README.md](../contracts/README.md) (layout, deployment, commands).
 - **Testnet:** live on Sepolia since 2026-12-17, with copies on Arbitrum Sepolia and Robinhood Chain testnet.
   Every contract is source-verified; addresses are in [contracts/deployments/testnet.json](../contracts/deployments/testnet.json).
+- **Reporting:** privately through GitHub's vulnerability reporting, see [SECURITY.md](../SECURITY.md).
 - **Timing:** code freeze 2027-02-06, review window 2027-02-09 to 2027-03-05, fix review before 2027-03-08,
   mainnet from 2027-03-09.
 
