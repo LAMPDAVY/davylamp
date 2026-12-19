@@ -25,7 +25,7 @@ import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { encodeAbiParameters, keccak256, toBytes, type Hex } from 'viem'
-import { derive } from './derive-points'
+import { CURVES, derive } from './derive-points'
 
 /** Rung sizes. Rho costs about 2^(b/2) group operations: with the reference solver on a laptop, 16 to 48 bits
  *  fall in under a second, 56 in about 20 seconds and 64 in minutes; 72 to 96 need real compute (the classical
@@ -327,7 +327,20 @@ function writeTestVectors(curves: TrainingCurve[]): string {
   return file
 }
 
+/** The lamp's warning curves come from the same rule at 112 and 128 bits. They are fixed in derive-points.ts;
+ *  this regenerates them and fails if the two ever disagree. */
+export function checkWarningCurves(): void {
+  for (const w of CURVES.filter((c) => c.tier === 'warning')) {
+    const bits = w.p.toString(2).length
+    const g = genCurve(bits)
+    const same = g.p === w.p && g.n === w.n && g.b === w.b && g.gx === w.gx && g.gy === w.gy
+    if (!same) throw new Error(`${w.name} is not the curve the rule gives at ${bits} bits`)
+    console.log(`${w.name}: matches the rule at ${bits} bits`)
+  }
+}
+
 if (import.meta.main) {
+  checkWarningCurves()
   const curves = generate()
   for (const c of curves) console.log(`${c.name}: p ${hex(c.p)}, b ${c.b}, n ${hex(c.n)}`)
   console.log(`wrote ${writeJson(curves)}`)

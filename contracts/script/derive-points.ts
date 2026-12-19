@@ -10,8 +10,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { encodeAbiParameters, keccak256, toBytes, type Hex } from 'viem'
 
-interface Curve {
+export interface Curve {
   name: string
+  /** Armed rungs move threatLevel; warning rungs move only warningLevel. */
+  tier: 'armed' | 'warning'
+  level: number
   p: bigint
   n: bigint
   b: bigint
@@ -19,10 +22,14 @@ interface Curve {
   gy: bigint
 }
 
-// SEC 2 v2. Same values as script/gen_bench_vectors.py, which checks them.
+// Rung ids follow this order: the four armed rungs on SEC 2 v2 curves (same values as
+// script/gen_bench_vectors.py, which checks them), then the two warning rungs on curves fixed by the public rule
+// of script/gen-training-curves.ts at 112 and 128 bits (its --test run regenerates and compares them).
 export const CURVES: Curve[] = [
   {
     name: 'Secp160k1',
+    tier: 'armed',
+    level: 1,
     p: 0xfffffffffffffffffffffffffffffffeffffac73n,
     n: 0x0100000000000000000001b8fa16dfab9aca16b6b3n,
     b: 7n,
@@ -31,6 +38,8 @@ export const CURVES: Curve[] = [
   },
   {
     name: 'Secp192k1',
+    tier: 'armed',
+    level: 2,
     p: 0xfffffffffffffffffffffffffffffffffffffffeffffee37n,
     n: 0xfffffffffffffffffffffffe26f2fc170f69466a74defd8dn,
     b: 3n,
@@ -39,6 +48,8 @@ export const CURVES: Curve[] = [
   },
   {
     name: 'Secp224k1',
+    tier: 'armed',
+    level: 3,
     p: 0xfffffffffffffffffffffffffffffffffffffffffffffffeffffe56dn,
     n: 0x010000000000000000000000000001dce8d2ec6184caf0a971769fb1f7n,
     b: 5n,
@@ -47,11 +58,33 @@ export const CURVES: Curve[] = [
   },
   {
     name: 'Secp256k1',
+    tier: 'armed',
+    level: 4,
     p: 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn,
     n: 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n,
     b: 7n,
     gx: 0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n,
     gy: 0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8n,
+  },
+  {
+    name: 'Warn112',
+    tier: 'warning',
+    level: 1,
+    p: 0xffffffffffffffffffffffffff43n,
+    n: 0x1000000000000010de73b2b8cd925n,
+    b: 2n,
+    gx: 0x2n,
+    gy: 0xd9700600320e1e9a22803028f002n,
+  },
+  {
+    name: 'Warn128',
+    tier: 'warning',
+    level: 2,
+    p: 0xffffffffffffffffffffffffffffad47n,
+    n: 0x10000000000000001e246bc1979c3bb07n,
+    b: 7n,
+    gx: 0x1n,
+    gy: 0x1ad2390df1bdfe422d7411186179fb92n,
   },
 ]
 
@@ -110,7 +143,7 @@ export function seed(beacon: Hex, chainId: bigint, rungId: number): Hex {
   )
 }
 
-export function derive(curve: Curve, s: Hex): { counter: number; x: bigint; y: bigint } {
+export function derive(curve: Pick<Curve, 'name' | 'p' | 'b'>, s: Hex): { counter: number; x: bigint; y: bigint } {
   for (let i = 0; i < 64; i++) {
     const x = BigInt(keccak256(encodeAbiParameters([{ type: 'bytes32' }, { type: 'uint256' }], [s, BigInt(i)]))) % curve.p
     const r = (x * x * x + curve.b) % curve.p
@@ -150,6 +183,12 @@ function main() {
         `    uint256 internal constant ${c.name.toUpperCase()}_QX = ${hex(d.x)};`,
         `    uint256 internal constant ${c.name.toUpperCase()}_QY = ${hex(d.y)};`,
       )
+      // The warning curves are ours, not SEC 2's, so the tests need their parameters too.
+      if (c.tier === 'warning') {
+        for (const [k, v] of [['P', c.p], ['N', c.n], ['B', c.b], ['GX', c.gx], ['GY', c.gy]] as const) {
+          lines.push(`    uint256 internal constant ${c.name.toUpperCase()}_${k} = ${hex(v)};`)
+        }
+      }
     })
     lines.push('}', '')
     const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'test', 'lamp', 'DerivedPoints.sol')

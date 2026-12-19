@@ -13,12 +13,20 @@ pub const MAX_BITS: u64 = 96;
 /// Smallest embedding degree accepted: no transfer of the discrete log to a field of size p^20 or less.
 pub const MIN_EMBEDDING_DEGREE: u32 = 20;
 
-/// Checks one training curve: p prime of the stated size, p = 3 (mod 4) and = 1 (mod 3), n prime, n the full
-/// group order (inside the Hasse interval, so the cofactor is 1), n * G = infinity, not anomalous, and an
-/// embedding degree above MIN_EMBEDDING_DEGREE.
+/// Largest warning curve: the lamp's warning rungs sit at 112 and 128 bits, below the armed rungs.
+pub const MAX_WARNING_BITS: u64 = 128;
+
+/// Checks one training curve; see `check_rule_curve`.
 pub fn check_training_curve(c: &Curve) -> Result<(), String> {
+    check_rule_curve(c, MAX_BITS)
+}
+
+/// Checks a curve made by the public rule (training and warning rungs): p prime of the stated size, at most
+/// `max_bits`, p = 7 (mod 12), n prime, n the full group order (inside the Hasse interval, so the cofactor is
+/// 1), n * G = infinity, not anomalous, and an embedding degree above MIN_EMBEDDING_DEGREE.
+pub fn check_rule_curve(c: &Curve, max_bits: u64) -> Result<(), String> {
     let name = c.name;
-    if c.bits > MAX_BITS || c.p.bits() != c.bits {
+    if c.bits > max_bits || c.p.bits() != c.bits {
         return Err(format!(
             "{name}: p has {} bits, stated {}",
             c.p.bits(),

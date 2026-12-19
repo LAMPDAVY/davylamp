@@ -135,8 +135,8 @@ export async function build(network: string, round: bigint, deployer: Address) {
     return {
       curve: c.name,
       bits: c.p.toString(2).length,
-      tier: 1, // Armed
-      level: id + 1,
+      tier: c.tier === 'armed' ? 1 : 0, // IDavyLamp.Tier: Warning = 0, Armed = 1
+      level: c.level,
       useEcrecover: c.name === 'Secp256k1',
       p: hex(c.p),
       n: hex(c.n),

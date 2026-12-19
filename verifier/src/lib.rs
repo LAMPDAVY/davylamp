@@ -11,8 +11,11 @@ use curves::{curves, Curve};
 use field::{mul, on_curve, probably_prime};
 
 /// Checks the curve parameters themselves instead of trusting the constants: p and n prime, p of the rung's
-/// size, G on the curve and of order n.
+/// size, G on the curve and of order n; for the warning curves, which are ours, every property of the rule.
 pub fn check_curve(c: &Curve) -> Result<(), String> {
+    if c.name.starts_with("Warn") {
+        training::check_rule_curve(c, training::MAX_WARNING_BITS)?;
+    }
     if c.p.bits() != c.bits {
         return Err(format!(
             "{}: p has {} bits, expected {}",

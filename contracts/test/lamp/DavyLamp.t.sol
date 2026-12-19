@@ -146,6 +146,60 @@ contract DavyLampTest is Test, LampFixtures {
         assertEq(lamp.threatLevel(), 0);
     }
 
+    function test_warningCurvesRaiseOnlyWarningLevel() public {
+        lamp = new KnownKeyLamp(knownFull());
+        assertEq(lamp.rungCount(), 6);
+        _claim(solver, 4);
+        assertEq(lamp.warningLevel(), 1);
+        assertEq(lamp.threatLevel(), 0);
+        _claim(solver, 5);
+        assertEq(lamp.warningLevel(), 2);
+        assertEq(lamp.threatLevel(), 0);
+        _claim(solver, 0);
+        assertEq(lamp.threatLevel(), 1);
+        assertEq(lamp.warningLevel(), 2);
+    }
+
+    function test_revert_warningOrderNotTheGroupOrder() public {
+        DavyLamp.RungConfig[] memory cs = knownFull();
+        // Inside the Hasse interval, but n * G is not infinity.
+        cs[4].curve.n -= 2;
+        vm.expectRevert(abi.encodeWithSelector(DavyLamp.BadOrder.selector, 4));
+        new KnownKeyLamp(cs);
+    }
+
+    function test_revert_warningOrderOutsideHasse() public {
+        DavyLamp.RungConfig[] memory cs = knownFull();
+        cs[5].curve.n = cs[5].curve.p / 2;
+        vm.expectRevert(abi.encodeWithSelector(DavyLamp.BadOrder.selector, 5));
+        new KnownKeyLamp(cs);
+    }
+
+    function test_revert_warningAnomalous() public {
+        DavyLamp.RungConfig[] memory cs = knownFull();
+        cs[4].curve.n = cs[4].curve.p;
+        vm.expectRevert(abi.encodeWithSelector(DavyLamp.BadOrder.selector, 4));
+        new KnownKeyLamp(cs);
+    }
+
+    function test_revert_warningOrderOfAnotherCurve() public {
+        // p + 1 is inside the Hasse interval (the order of a supersingular curve over the same field), but it
+        // is not this curve's order, so n * G is not infinity.
+        DavyLamp.RungConfig[] memory cs = knownFull();
+        cs[5].curve.n = cs[5].curve.p + 1;
+        vm.expectRevert(abi.encodeWithSelector(DavyLamp.BadOrder.selector, 5));
+        new KnownKeyLamp(cs);
+    }
+
+    function test_armedRungsSkipTheOrderCheck() public {
+        // The SEC 2 orders are public and not re-checked on-chain; a wrong armed n only shrinks the keys
+        // accepted, which the deploy config and the Rust verifier rule out.
+        DavyLamp.RungConfig[] memory cs = knownFull();
+        cs[0].curve.n += 2;
+        lamp = new KnownKeyLamp(cs);
+        assertEq(lamp.rungCount(), 6);
+    }
+
     // ------------------------------------------------------------ commit-reveal
 
     function test_revert_revealInSameBlock() public {
@@ -369,7 +423,8 @@ contract DavyLampTest is Test, LampFixtures {
     // ------------------------------------------------------------ gas
 
     function test_gas_reveal() public {
-        for (uint8 id = 0; id < 4; ++id) {
+        lamp = new KnownKeyLamp(knownFull());
+        for (uint8 id = 0; id < 6; ++id) {
             vm.prank(funder);
             lamp.fund{value: 1 ether}(id);
             _commit(solver, id, knownK(id));

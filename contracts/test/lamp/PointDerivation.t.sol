@@ -33,10 +33,18 @@ contract PointDerivationTest is Test, LampFixtures {
         assertEq(D.BEACON, DV.RANDOMNESS_1, "test points derive from round 1000");
     }
 
+    function test_productionLampAcceptsSixRungs() public {
+        DavyLamp lamp = new DavyLamp(DV.ROUND_1, DV.SIG_1, derivedFull());
+        assertEq(lamp.rungCount(), 6);
+    }
+
     function test_gas_deployment() public {
         uint256 g = gasleft();
         new DavyLamp(DV.ROUND_1, DV.SIG_1, derivedArmed());
-        emit log_named_uint("deployment gas", g - gasleft());
+        emit log_named_uint("deployment gas, four armed rungs", g - gasleft());
+        g = gasleft();
+        new DavyLamp(DV.ROUND_1, DV.SIG_1, derivedFull());
+        emit log_named_uint("deployment gas, four armed and two warning rungs", g - gasleft());
     }
 
     function test_revert_unverifiedBeacon() public {

@@ -79,6 +79,7 @@ contract DavyLamp is IDavyLamp {
     error BadCurve(uint8 rungId);
     error BadBits(uint8 rungId);
     error EcrecoverNotSecp256k1(uint8 rungId);
+    error BadOrder(uint8 rungId);
     error UnknownRung(uint8 rungId);
     error AlreadyTripped(uint8 rungId);
     error ZeroValue();
@@ -246,6 +247,19 @@ contract DavyLamp is IDavyLamp {
                 && cv.gy == SECP256K1_GY;
             if (!isSecp256k1) revert EcrecoverNotSecp256k1(id);
         }
+
+        // Warning rungs use curves of our own (fixed by a public rule, see script/gen-training-curves.ts), so the
+        // order is checked here: a wrong n could make a rung unsolvable, or easy enough to raise a false
+        // warning. n must lie in the Hasse interval and differ from p (not anomalous), and n * G and n * Q must
+        // be the point at infinity. Primality of n and the embedding degree are checked off-chain by the
+        // generator and the Rust verifier. Armed rungs use the SEC 2 curves, whose orders are public; checking
+        // them here too would cost about 2.4 million gas at deployment and put a testnet deployment over the
+        // EIP-7825 transaction gas cap.
+        if (c.tier == Tier.Warning) {
+            uint256 w = 2 * _isqrt(cv.p) + 2;
+            if (cv.n == cv.p || cv.n + w < cv.p + 1 || cv.n > cv.p + 1 + w) revert BadOrder(id);
+            if (!_killedByN(cv, cv.gx, cv.gy) || !_killedByN(cv, c.qx, c.qy)) revert BadOrder(id);
+        }
     }
 
     /// @dev Virtual only so tests can install points with known keys; the deployed contract never overrides it.
@@ -257,6 +271,21 @@ contract DavyLamp is IDavyLamp {
 
     function _onCurve(Curve memory cv, uint256 x, uint256 y) private pure returns (bool) {
         return x < cv.p && y < cv.p && mulmod(y, y, cv.p) == PointDerivation.rhs(x, cv.b, cv.p);
+    }
+
+    function _killedByN(Curve memory cv, uint256 x, uint256 y) private pure returns (bool) {
+        (uint256 rx, uint256 ry, uint256 rz) = KoblitzMul.mul(cv.p, x, y, cv.n);
+        return rx == 0 && ry == 1 && rz == 0;
+    }
+
+    function _isqrt(uint256 v) private pure returns (uint256 x) {
+        if (v < 2) return v;
+        x = v;
+        uint256 y = (x + 1) >> 1;
+        while (y < x) {
+            x = y;
+            y = (x + v / x) >> 1;
+        }
     }
 
     function _bitLength(uint256 v) private pure returns (uint16 len) {

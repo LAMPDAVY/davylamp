@@ -1,4 +1,6 @@
-//! The four armed-rung curves, from SEC 2 version 2, section 2. All have a = 0.
+//! The lamp's curves, in rung order. The four armed rungs use SEC 2 version 2, section 2; the two warning
+//! rungs use curves fixed by the training rule at 112 and 128 bits (script/gen-training-curves.ts), whose
+//! properties `training::check_rule_curve` checks. All have a = 0.
 
 use num_bigint::BigUint;
 use num_traits::Num;
@@ -54,6 +56,24 @@ pub fn curves() -> Vec<Curve> {
             b: BigUint::from(7u8),
             gx: h("79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"),
             gy: h("483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8"),
+        },
+        Curve {
+            name: "Warn112",
+            bits: 112,
+            p: h("ffffffffffffffffffffffffff43"),
+            n: h("1000000000000010de73b2b8cd925"),
+            b: BigUint::from(2u8),
+            gx: BigUint::from(2u8),
+            gy: h("d9700600320e1e9a22803028f002"),
+        },
+        Curve {
+            name: "Warn128",
+            bits: 128,
+            p: h("ffffffffffffffffffffffffffffad47"),
+            n: h("10000000000000001e246bc1979c3bb07"),
+            b: BigUint::from(7u8),
+            gx: BigUint::from(1u8),
+            gy: h("1ad2390df1bdfe422d7411186179fb92"),
         },
     ]
 }
