@@ -4,12 +4,14 @@
 //   bun run scan 0x...           resolve a single address on Ethereum
 //   bun run scan robinhood:0x... resolve a single address on another chain
 //   bun run scan assess          re-grade the saved out/*.json without network calls, print a table
+//   bun run scan value [id]      add the value at risk to the saved out/<id>.json (see value.ts)
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { isAddress } from 'viem'
 import { CHAIN_KEYS, type ChainKey } from './chains'
 import { resolve } from './resolve'
 import { axisLine, reassess, render, scanTarget } from './scan'
 import { TARGETS } from './targets'
+import { usd, valueAtRisk } from './value'
 
 async function assessSaved() {
   const files = (await readdir('out')).filter((f) => f.endsWith('.json')).sort()
@@ -32,9 +34,22 @@ async function assessSaved() {
   )
 }
 
+async function addValues(id: string | undefined) {
+  const targets = id ? TARGETS.filter((t) => t.id === id) : TARGETS
+  if (targets.length === 0) throw new Error(`unknown target: ${id}`)
+  for (const t of targets) {
+    const file = `out/${t.id}.json`
+    const saved = JSON.parse(await readFile(file, 'utf8'))
+    const v = await valueAtRisk(t.chain, t.address, t.value)
+    await writeFile(file, JSON.stringify({ ...saved, valueAtRisk: v }, null, 2) + '\n')
+    console.log(`${t.id}: ${usd(v.usd)}  ${v.basis}${v.note ? `, ${v.note}` : ''}`)
+  }
+}
+
 async function main() {
   const arg = process.argv[2]
   if (arg === 'assess') return assessSaved()
+  if (arg === 'value') return addValues(process.argv[3])
   const [maybeChain, maybeAddress] = arg?.includes(':') ? arg.split(':') : ['ethereum', arg]
   if (maybeAddress && isAddress(maybeAddress)) {
     if (!CHAIN_KEYS.includes(maybeChain as ChainKey)) {

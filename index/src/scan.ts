@@ -3,6 +3,7 @@ import { client } from './chains'
 import { assessRole, describeDelay, summarize, type RoleAssessment, type TargetSummary } from './assess'
 import { readAddressSlot, resolve, type Node } from './resolve'
 import type { Power, Target } from './targets'
+import { usd, type ValueAtRisk } from './value'
 
 export interface RoleResult {
   role: string
@@ -21,6 +22,8 @@ export interface TargetResult {
   blockNumber: string
   roles: RoleResult[]
   summary: TargetSummary
+  /** Written by `scan value`; kept when the assessment is re-run. */
+  valueAtRisk?: ValueAtRisk
 }
 
 export async function scanTarget(t: Target): Promise<TargetResult> {
@@ -96,6 +99,7 @@ export function axisLine(a: RoleAssessment): string {
 /** Human-readable tree, one line per node. */
 export function render(r: TargetResult): string {
   const lines = [`${r.name} (${r.chain}) ${r.address}  block ${r.blockNumber}`]
+  if (r.valueAtRisk) lines.push(`  value at risk: ${usd(r.valueAtRisk.usd)} (${r.valueAtRisk.source})`)
   const c = r.summary.critical
   if (c) lines.push(`  critical powers: exposure ${c.exposure}, signature ${c.dependence}`)
   const walk = (n: Node, indent: string) => {

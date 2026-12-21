@@ -1,6 +1,7 @@
 import type { Address, Hex } from 'viem'
 import type { ChainKey } from './chains'
 import { SLOTS } from './resolve'
+import type { ValueBasis } from './value'
 
 export type Power = 'upgrade' | 'mint' | 'admin' | 'freeze' | 'pause' | 'rescue' | 'chain'
 
@@ -29,6 +30,8 @@ export interface Target {
   chain: ChainKey
   address: Address
   roles: Role[]
+  /** How the value at risk is measured: what the most powerful role could take or create. */
+  value: ValueBasis
 }
 
 const role = (name: string, power: Power, source: RoleSource): Role => ({ name, power, source })
@@ -61,6 +64,7 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
     roles: fiatTokenRoles,
+    value: { kind: 'supply', price: 'face' },
   },
   {
     id: 'usdc-arbitrum',
@@ -69,6 +73,7 @@ export const TARGETS: Target[] = [
     chain: 'arbitrum',
     address: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
     roles: fiatTokenRoles,
+    value: { kind: 'supply', price: 'face' },
   },
   {
     id: 'usdc-base',
@@ -77,6 +82,7 @@ export const TARGETS: Target[] = [
     chain: 'base',
     address: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
     roles: fiatTokenRoles,
+    value: { kind: 'supply', price: 'face' },
   },
   {
     id: 'usdt-ethereum',
@@ -85,6 +91,7 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
     roles: [role('owner', 'admin', call('owner'))],
+    value: { kind: 'supply', price: 'face' },
   },
   {
     id: 'usdt0-arbitrum',
@@ -93,6 +100,7 @@ export const TARGETS: Target[] = [
     chain: 'arbitrum',
     address: '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9',
     roles: [role('proxyAdmin', 'upgrade', eip1967Admin), role('owner', 'admin', call('owner'))],
+    value: { kind: 'supply', price: 'face' },
   },
   {
     id: 'usds-ethereum',
@@ -102,6 +110,7 @@ export const TARGETS: Target[] = [
     address: '0xdC035D45d973E3EC169d2276DDab16f1e407384F',
     // MCD_PAUSE_PROXY, the governance executor of Sky (formerly Maker).
     roles: [role('ward', 'admin', { type: 'ward', holder: '0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB' })],
+    value: { kind: 'supply', price: 'face' },
   },
   {
     id: 'usde-ethereum',
@@ -110,6 +119,7 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0x4c9EDD5852cd905f086C759E8383e09bff1E68B3',
     roles: [role('owner', 'admin', call('owner')), role('minter', 'mint', call('minter'))],
+    value: { kind: 'supply', price: 'face' },
   },
   {
     id: 'pyusd-ethereum',
@@ -118,6 +128,7 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0x6c3ea9036406852006290770BEdFcAbA0e23A0e8',
     roles: [role('proxyAdmin', 'upgrade', zosAdmin), role('owner', 'admin', call('owner'))],
+    value: { kind: 'supply', price: 'face' },
   },
 
   // Wrapped BTC
@@ -128,6 +139,7 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599',
     roles: [role('owner', 'mint', call('owner'))],
+    value: { kind: 'supply', price: 'btc' },
   },
   {
     id: 'cbbtc-ethereum',
@@ -136,6 +148,7 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf',
     roles: fiatTokenRoles,
+    value: { kind: 'supply', price: 'btc' },
   },
   {
     id: 'cbbtc-base',
@@ -144,6 +157,7 @@ export const TARGETS: Target[] = [
     chain: 'base',
     address: '0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf',
     roles: fiatTokenRoles,
+    value: { kind: 'supply', price: 'btc' },
   },
 
   // Lending
@@ -154,6 +168,12 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0x2f39d218133AFaB8F2B819B1066c7E434Ad94E9e',
     roles: [role('owner', 'upgrade', call('owner')), role('aclAdmin', 'admin', call('getACLAdmin'))],
+    value: {
+      kind: 'defillama',
+      slug: 'aave-v3',
+      chain: 'Ethereum',
+      note: 'upper bound: every Aave v3 market on Ethereum, of which this provider is one; deposits minus borrows',
+    },
   },
   {
     id: 'compound-v3-usdc-ethereum',
@@ -166,6 +186,7 @@ export const TARGETS: Target[] = [
       role('governor', 'admin', call('governor')),
       role('pauseGuardian', 'pause', call('pauseGuardian')),
     ],
+    value: { kind: 'comet-base' },
   },
   {
     id: 'morpho-blue-ethereum',
@@ -175,6 +196,7 @@ export const TARGETS: Target[] = [
     address: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
     // Immutable core: the owner only enables models and sets fees.
     roles: [role('owner', 'admin', call('owner'))],
+    value: { kind: 'none', reason: 'immutable core: the owner can enable models and set a fee, not move deposits' },
   },
 
   // DEX
@@ -185,6 +207,7 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
     roles: [role('owner', 'admin', call('owner'))],
+    value: { kind: 'none', reason: 'the factory owner can turn on protocol fees and add fee tiers, not move liquidity' },
   },
 
   // Restaking
@@ -195,6 +218,12 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0x858646372CC42E1A627fcE94aa7A7033e7CF075A',
     roles: [role('proxyAdmin', 'upgrade', eip1967Admin), role('owner', 'admin', call('owner'))],
+    value: {
+      kind: 'defillama',
+      slug: 'eigenlayer',
+      chain: 'Ethereum',
+      note: 'restaked assets EigenLayer holds on Ethereum, as DefiLlama counts them',
+    },
   },
 
   // Chains: who can upgrade the rollup on L1 and who owns the chain on L2.
@@ -205,6 +234,7 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0x4DCeB440657f21083db8aDd07665f8ddBe1DCfc0',
     roles: [role('proxyAdmin', 'upgrade', eip1967Admin)],
+    value: { kind: 'ethbeat', project: 'arbitrum' },
   },
   {
     id: 'arbitrum-one-l2',
@@ -213,6 +243,7 @@ export const TARGETS: Target[] = [
     chain: 'arbitrum',
     address: ARB_OWNER_PUBLIC,
     roles: [role('chainOwners', 'chain', { type: 'list', fn: 'getAllChainOwners' })],
+    value: { kind: 'ethbeat', project: 'arbitrum' },
   },
   {
     id: 'base-l1',
@@ -221,6 +252,7 @@ export const TARGETS: Target[] = [
     chain: 'ethereum',
     address: '0x49048044D57e1C92A77f79988d21Fa8fAF74E97e',
     roles: [role('proxyAdmin', 'upgrade', eip1967Admin)],
+    value: { kind: 'ethbeat', project: 'base' },
   },
   {
     id: 'robinhood-chain-l2',
@@ -229,5 +261,6 @@ export const TARGETS: Target[] = [
     chain: 'robinhood',
     address: ARB_OWNER_PUBLIC,
     roles: [role('chainOwners', 'chain', { type: 'list', fn: 'getAllChainOwners' })],
+    value: { kind: 'ethbeat', project: 'robinhood' },
   },
 ]
