@@ -58,7 +58,7 @@ contract LampHandler is Test, LampFixtures {
     }
 
     function fund(uint256 actorSeed, uint8 id, uint96 amount) external {
-        id = uint8(bound(id, 0, 3));
+        id = uint8(bound(id, 0, 5));
         amount = uint96(bound(amount, 1, 10 ether));
         address a = actors[actorSeed % actors.length];
         vm.deal(a, amount);
@@ -70,7 +70,7 @@ contract LampHandler is Test, LampFixtures {
 
     /// @param accepting Whether the contract solver takes ETH during this claim.
     function claim(uint256 actorSeed, uint8 id, bool rightKey, bytes32 salt, bool accepting) external {
-        id = uint8(bound(id, 0, 3));
+        id = uint8(bound(id, 0, 5));
         switchable.setAccepting(accepting);
         address a = actors[actorSeed % actors.length];
         uint256 k = rightKey ? knownK(id) : knownK(id) ^ 1;
@@ -101,7 +101,8 @@ contract DavyLampInvariantTest is Test, LampFixtures {
     LampHandler handler;
 
     function setUp() public {
-        lamp = new KnownKeyLamp(knownArmed());
+        // The mainnet layout: armed rungs 0 to 3 (threat 1 to 4), warning rungs 4 and 5 (warning 1 and 2).
+        lamp = new KnownKeyLamp(knownFull());
         handler = new LampHandler(lamp);
         targetContract(address(handler));
         // Only the actions; the handler's getters would dilute the calls.
@@ -125,19 +126,23 @@ contract DavyLampInvariantTest is Test, LampFixtures {
 
     /// @dev The level equals the highest tripped armed rung.
     function invariant_levelMatchesTrippedRungs() public view {
-        uint8 expected;
-        for (uint8 id = 0; id < 4; ++id) {
+        uint8 threat;
+        uint8 warning;
+        for (uint8 id = 0; id < 6; ++id) {
             (bool tripped,) = lamp.rungTripped(id);
-            if (tripped && id + 1 > expected) expected = id + 1;
+            if (!tripped) continue;
+            if (id < 4 && id + 1 > threat) threat = id + 1;
+            if (id >= 4 && id - 3 > warning) warning = id - 3;
         }
-        assertEq(lamp.threatLevel(), expected);
+        assertEq(lamp.threatLevel(), threat, "threat equals the highest tripped armed rung");
+        assertEq(lamp.warningLevel(), warning, "warning equals the highest tripped warning rung");
     }
 
     /// @dev Every wei funded is in an untripped rung, owed to a solver whose payout failed, or paid out; none
     ///      is stuck or lost.
     function invariant_fundsConserved() public view {
         uint256 held;
-        for (uint8 id = 0; id < 4; ++id) {
+        for (uint8 id = 0; id < 6; ++id) {
             DavyLamp.Rung memory r = lamp.rung(id);
             if (r.tripped) assertEq(r.bounty, 0, "tripped rung keeps no bounty");
             held += r.bounty;
