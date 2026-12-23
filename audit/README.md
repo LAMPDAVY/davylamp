@@ -26,7 +26,8 @@ The freeze commit will be named here; until then, `main`.
 
 | File | nSLOC | What it does |
 |---|---:|---|
-| `src/DavyLamp.sol` | 206 | Rungs, funding, commit-reveal, verification dispatch, levels, payout and the `owed` fallback; the order check of warning curves. No owner, no upgrade, no pause. |
+| `src/DavyLamp.sol` | 199 | Rungs, funding, commit-reveal, verification dispatch, levels, payout and the `owed` fallback; the order check of warning curves. No owner, no upgrade, no pause. |
+| `src/lib/DavyLevels.sol` | 19 | The level rule as a pure function: an armed rung raises only `threatLevel`, a warning rung only `warningLevel`, each to the larger value. Proven for every input by Halmos. |
 | `src/verifiers/KoblitzMul.sol` | 71 | `k · G == Q` on `y² = x³ + b` over a prime field: Jacobian double-and-add with mixed addition. |
 | `src/verifiers/Secp256k1Ecrecover.sol` | 12 | `k · G == Q` on secp256k1 through `ecrecover` (R = G, h = 0, s = k · Gx mod n). |
 | `src/lib/PointDerivation.sol` | 40 | Checks a target point is the try-and-increment hash of the seed: candidate, curve equation, even root, and that every earlier candidate was a non-residue. |
@@ -40,8 +41,8 @@ The freeze commit will be named here; until then, `main`.
 | `src/integrations/safe/DavySafeGuard.sol` | 62 | Safe transaction guard: at or above a threat level, owner-signed transactions may only queue into a Zodiac Delay. |
 | `src/interfaces/IDavyLamp.sol`, `IDavyLampSignal.sol`, `IDavyLampMirror.sol` | 26 | Events, errors and the read interface integrators use. |
 | `src/relay/IArbitrumInbox.sol`, `src/relay/ICrossDomainMessenger.sol`, `src/integrations/safe/ISafeInterfaces.sol` | 52 | External interfaces (Arbitrum Inbox, OP Stack messenger, Safe, Zodiac Delay). |
-| `script/DavyDeployer.sol` | 131 | Deployment through CreateX CREATE3; every address must equal the one predicted in `deployments/<network>.json`. Optional: in scope if the quote allows. |
-| **Total** | **720** (+131) | |
+| `script/DavyDeployer.sol` | 157 | Deployment through CreateX CREATE3; every address must equal the one predicted in `deployments/<network>.json`. Optional: in scope if the quote allows. |
+| **Total** | **732** (+157) | |
 
 **Out of scope:** `src/training/DavyTrainingGround.sol` (testnet only, holds no value, cannot touch any level),
 `src/examples/GuardedVault.sol` (documentation example), tests, the off-chain keeper, site, index scanner,
@@ -86,8 +87,8 @@ rise freezes them, a missed rise leaves them open), and the liveness of the copi
 
 | Property | Where |
 |---|---|
-| A level never decreases | `invariant_levelNeverDecreases` (`test/lamp/DavyLampInvariant.t.sol`), `test_levelNeverDecreases` |
-| `threatLevel` equals the level of the highest tripped armed rung | `invariant_levelMatchesTrippedRungs` |
+| A level never decreases, and an armed rung never moves `warningLevel` nor a warning rung `threatLevel` | `check_levelsRule` (Halmos, every input, on `DavyLevels.next`, the function `_raise` calls), `invariant_levelNeverDecreases` (`test/lamp/DavyLampInvariant.t.sol`, six-rung layout), `test_levelNeverDecreases` |
+| `threatLevel` equals the level of the highest tripped armed rung, `warningLevel` that of the highest tripped warning rung | `invariant_levelMatchesTrippedRungs` (six-rung layout) |
 | Every wei funded is held by an untripped rung, owed to a solver, or paid out | `invariant_fundsConserved`, with a solver that refuses ETH and withdraws later |
 | A rung trips and pays at most once | `test_revert_tripTwice`, `test_reentryOnPayoutGainsNothing` |
 | Only the committed sender can reveal, for the committed rung, between 1 and 50,400 blocks later | `test_frontRunnerCannotUseSolversCommitment`, `test_commitmentIsBoundToRung`, `test_revert_revealInSameBlock`, `test_revert_revealAfterExpiry`, `test_revealAtExactTtlWorks` |
@@ -108,7 +109,9 @@ rise freezes them, a missed rise leaves them open), and the liveness of the copi
 | Deployment lands at the predicted addresses on forks of all three testnets | `test/deploy/DeployDryRun.t.sol` |
 
 Not covered by formal methods: the curve arithmetic and the drand verification are tested against vectors and
-fuzzed, not proven. Halmos covers the mirror, the guards and the relay payload.
+fuzzed, not proven. Halmos covers the level rule, the mirrors, the guards and the relay payload; it cannot build
+the lamp itself (its constructor verifies a BLS signature through precompiles Halmos does not model), which is
+why the level rule lives in a pure library.
 
 ## Where we most want eyes
 

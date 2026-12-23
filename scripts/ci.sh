@@ -33,6 +33,7 @@ git diff --exit-code test/lamp/DerivedPoints.sol
 bun script/gen-training-curves.ts --test > /dev/null
 forge fmt test/training/TrainingVectors.sol
 git diff --exit-code script/training-curves.json test/training/TrainingVectors.sol
+bun script/scope.ts > /dev/null
 
 echo "== slither"
 SLITHER="$(command -v slither || echo "$HOME/.venvs/slither/bin/slither")"
