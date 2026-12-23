@@ -157,7 +157,7 @@ export function renderPacket(name: string, results: TargetResult[], notes?: stri
     ...results.map(renderTarget).flatMap((t) => [t, '']),
     '## How to check',
     '',
-    'Everything comes from public chain data. `git clone https://github.com/pacong12/davylamp && cd davylamp/index && bun install && bun run scan <target id>` rebuilds each finding, with the target id shown in brackets after each heading. The method is in the Davy whitepaper (https://davylamp.pages.dev/whitepaper#index).',
+    'Everything comes from public chain data. `git clone https://github.com/LAMPDAVY/davylamp && cd davylamp/index && bun install && bun run scan <target id>` rebuilds each finding, with the target id shown in brackets after each heading. The method is in the Davy whitepaper (https://davylamp.pages.dev/whitepaper#index).',
     '',
     '## What we ask',
     '',

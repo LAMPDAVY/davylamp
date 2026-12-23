@@ -313,7 +313,7 @@
         <a href="#timeline">Timeline</a>
         <a href="#changelog">Changelog</a>
         <a class="keep wide" href="/whitepaper">Whitepaper</a>
-        <a href="https://github.com/pacong12/davylamp">Code</a>
+        <a href="https://github.com/LAMPDAVY/davylamp">Code</a>
         <button class="nav-wallet" type="button" data-nav-wallet>Connect wallet</button>
       </nav>
     </header>
@@ -434,7 +434,7 @@
             <h2 id="index-heading">The index: who holds the keys</h2>
             <p>The Davy Index follows every privileged role of a protocol down to the keys at the end of it. It looks through proxy admins, multisigs, timelocks, role-based access control, governance contracts and addresses relayed from Ethereum to layer 2.</p>
             <p>For every key it finds, it checks all four chains for a signature that has already revealed the public key. The result separates what a protocol could fix today from what waits on a migration to post-quantum signatures.</p>
-            <p><a href="https://github.com/pacong12/davylamp/tree/main/index">The scanner is open source</a>, so any result can be reproduced from public chain data.</p>
+            <p><a href="https://github.com/LAMPDAVY/davylamp/tree/main/index">The scanner is open source</a>, so any result can be reproduced from public chain data.</p>
           </div>
           <figure class="tree" aria-label="Example control tree">
             <ul>
@@ -494,7 +494,7 @@
 
       <section id="changelog" aria-labelledby="changelog-heading">
         <h2 id="changelog-heading">Changelog</h2>
-        <p>What has shipped to the <a href="https://github.com/pacong12/davylamp">open repository</a>. Nothing is audited or on mainnet yet.</p>
+        <p>What has shipped to the <a href="https://github.com/LAMPDAVY/davylamp">open repository</a>. Nothing is audited or on mainnet yet.</p>
         <ol class="changelog">
           <li>
             <time datetime="2026-12-20">20 December 2026</time>
@@ -505,24 +505,24 @@
           <li>
             <time datetime="2026-12-19">19 December 2026</time>
             <ul>
-              <li><strong>Integrator quickstart.</strong> <a href="/integrate">A page</a> with the guard in four steps and a demo that runs the example vault against the live copy, then against a tripped and a stale one, without a wallet. <a href="https://github.com/pacong12/davylamp/commit/db00082">db00082</a></li>
-              <li><strong>Every testnet contract verified.</strong> The lamp, relays, copies, training ground and example vault show their source on Etherscan, Arbiscan and the Robinhood Chain explorer. <a href="https://github.com/pacong12/davylamp/commit/04d5f36">04d5f36</a></li>
+              <li><strong>Integrator quickstart.</strong> <a href="/integrate">A page</a> with the guard in four steps and a demo that runs the example vault against the live copy, then against a tripped and a stale one, without a wallet. <a href="https://github.com/LAMPDAVY/davylamp/commit/db00082">db00082</a></li>
+              <li><strong>Every testnet contract verified.</strong> The lamp, relays, copies, training ground and example vault show their source on Etherscan, Arbiscan and the Robinhood Chain explorer. <a href="https://github.com/LAMPDAVY/davylamp/commit/04d5f36">04d5f36</a></li>
             </ul>
           </li>
           <li>
             <time datetime="2026-12-18">18 December 2026</time>
             <ul>
-              <li><strong>Training ground on Sepolia.</strong> Eleven solvable rungs from 16 to 96 bits, on curves fixed by a public rule and points derived from drand round 34924034. The contract checks every curve's order itself and cannot touch any level. <a href="https://github.com/pacong12/davylamp/commit/1b5d7b2">1b5d7b2</a></li>
+              <li><strong>Training ground on Sepolia.</strong> Eleven solvable rungs from 16 to 96 bits, on curves fixed by a public rule and points derived from drand round 34924034. The contract checks every curve's order itself and cannot touch any level. <a href="https://github.com/LAMPDAVY/davylamp/commit/1b5d7b2">1b5d7b2</a></li>
               <li><strong>Try the testnet.</strong> <a href="/try">A page</a> to connect a wallet, claim a rung and relay the lamp to its layer 2 copies yourself.</li>
-              <li><strong>Reference solver.</strong> <code>davy-solve</code>, parallel Pollard rho in Rust, solves 48 bits in under a second and 64 bits in minutes on a laptop. We used it for the first claim, on the 48-bit rung. <a href="https://github.com/pacong12/davylamp/commit/b16a85d">b16a85d</a></li>
+              <li><strong>Reference solver.</strong> <code>davy-solve</code>, parallel Pollard rho in Rust, solves 48 bits in under a second and 64 bits in minutes on a laptop. We used it for the first claim, on the 48-bit rung. <a href="https://github.com/LAMPDAVY/davylamp/commit/b16a85d">b16a85d</a></li>
             </ul>
           </li>
           <li>
             <time datetime="2026-12-17">17 December 2026</time>
             <ul>
-              <li><strong>Public testnet.</strong> The lamp is live on Sepolia, with copies on Arbitrum Sepolia and Robinhood Chain testnet, at the addresses <a href="#testnet">listed above</a>. The first relayed level has landed on both copies. <a href="https://github.com/pacong12/davylamp/commit/92d7359">92d7359</a></li>
-              <li><strong>Keeper and bot running.</strong> The relay keeper runs every ten minutes on a Cloudflare Worker, and <a href="https://t.me/davykeeper_bot">@davykeeper_bot</a> answers <code>/status</code> for anyone. <a href="https://github.com/pacong12/davylamp/commit/fbc0c71">fbc0c71</a></li>
-              <li><strong>Deployment scripts.</strong> One script deploys every chain through CreateX, so each contract lands at an address fixed in advance and only our deployer can claim it. A dry run on forks of all three testnets runs before every deployment. <a href="https://github.com/pacong12/davylamp/commit/fa19db7">fa19db7</a></li>
+              <li><strong>Public testnet.</strong> The lamp is live on Sepolia, with copies on Arbitrum Sepolia and Robinhood Chain testnet, at the addresses <a href="#testnet">listed above</a>. The first relayed level has landed on both copies. <a href="https://github.com/LAMPDAVY/davylamp/commit/92d7359">92d7359</a></li>
+              <li><strong>Keeper and bot running.</strong> The relay keeper runs every ten minutes on a Cloudflare Worker, and <a href="https://t.me/davykeeper_bot">@davykeeper_bot</a> answers <code>/status</code> for anyone. <a href="https://github.com/LAMPDAVY/davylamp/commit/fbc0c71">fbc0c71</a></li>
+              <li><strong>Deployment scripts.</strong> One script deploys every chain through CreateX, so each contract lands at an address fixed in advance and only our deployer can claim it. A dry run on forks of all three testnets runs before every deployment. <a href="https://github.com/LAMPDAVY/davylamp/commit/fa19db7">fa19db7</a></li>
             </ul>
           </li>
           <li>
@@ -530,19 +530,19 @@
             <details>
               <summary>Show 13 changes</summary>
               <ul>
-              <li><strong>Symbolic tests.</strong> Halmos now proves the copy, the guards and the relay correct for every input in CI. It found one bug, fixed the same day: a freshness check that could revert for an extreme setting. <a href="https://github.com/pacong12/davylamp/commit/c1e8ecb">c1e8ecb</a></li>
-              <li><strong>Second axis in the index.</strong> Every role is now graded twice: can already-exposed keys exercise it, and how fast can ECDSA signatures alone exercise it, exposed or not. In 16 of the 20 targets, signers can exercise an upgrade, mint or ownership power with no delay. <a href="https://github.com/pacong12/davylamp/commit/552cad0">552cad0</a></li>
-              <li><strong>Relay keeper.</strong> A scheduled worker relays the level when it changes and at least weekly, posts alerts to Telegram, and ships as a script anyone can run. Tested end to end with real relay transactions. <a href="https://github.com/pacong12/davylamp/commit/8784c64">8784c64</a></li>
-              <li><strong>Safe guard.</strong> Once the lamp trips, a Safe's owners can only queue transactions into a timelock, where a forged one can be cancelled. Tested against the canonical Safe deployment. <a href="https://github.com/pacong12/davylamp/commit/94b2440">94b2440</a></li>
-              <li><strong>Independent verifier.</strong> A separate Rust program re-derives the beacon check and every target point and must agree with the contracts' test data in CI. <a href="https://github.com/pacong12/davylamp/commit/75d91c6">75d91c6</a></li>
-              <li><strong>Static analysis in CI.</strong> Slither and the Foundry linter run on every change; any finding fails the build until it is fixed or explained in the code. <a href="https://github.com/pacong12/davylamp/commit/cc1df17">cc1df17</a></li>
-              <li><strong>Guard for integrators.</strong> A base contract that stops a function once the threat level reaches a limit, and on layer 2 also when the copy has not been refreshed recently. An example vault switches to a hash-based exit when the lamp trips. <a href="https://github.com/pacong12/davylamp/commit/afd2628">afd2628</a></li>
-              <li><strong>Copies on Arbitrum One and Robinhood Chain.</strong> Anyone can relay the lamp's level from Ethereum through each chain's own messaging. The copy accepts nothing else, and a late or repeated message can never lower it. Tested against the real Ethereum inboxes of both chains. <a href="https://github.com/pacong12/davylamp/commit/a406ecb">a406ecb</a></li>
-              <li><strong>Beacon checked on-chain.</strong> The lamp verifies a drand quicknet round itself when it is deployed, so the target points cannot be picked by whoever deploys it. <a href="https://github.com/pacong12/davylamp/commit/2cc8b5f">2cc8b5f</a></li>
-              <li><strong>Complete role history in the index.</strong> Role holders on Ethereum and Arbitrum are now read from full event history, which brought the scan to 195 keys. <a href="https://github.com/pacong12/davylamp/commit/f823956">f823956</a></li>
-              <li><strong>The lamp contract.</strong> Rungs, front-running-safe claims, bounties paid in the claiming transaction, and a threat level that only rises. No owner and no upgrade path. Target points are derived from the beacon and checked by the contract and by an independent TypeScript derivation in CI. <a href="https://github.com/pacong12/davylamp/commit/fcbc678">fcbc678</a></li>
-              <li><strong>Index universe v0.</strong> 20 targets across Ethereum, Arbitrum One, Base and Robinhood Chain, followed through proxy admins, multisigs, timelocks, governance and addresses relayed from Ethereum. <a href="https://github.com/pacong12/davylamp/commit/b1cd608">b1cd608</a></li>
-              <li><strong>Curve verifiers and benchmarks.</strong> On-chain key checks for the 160, 192, 224 and 256-bit curves, with measured gas costs. <a href="https://github.com/pacong12/davylamp/commit/e466112">e466112</a></li>
+              <li><strong>Symbolic tests.</strong> Halmos now proves the copy, the guards and the relay correct for every input in CI. It found one bug, fixed the same day: a freshness check that could revert for an extreme setting. <a href="https://github.com/LAMPDAVY/davylamp/commit/c1e8ecb">c1e8ecb</a></li>
+              <li><strong>Second axis in the index.</strong> Every role is now graded twice: can already-exposed keys exercise it, and how fast can ECDSA signatures alone exercise it, exposed or not. In 16 of the 20 targets, signers can exercise an upgrade, mint or ownership power with no delay. <a href="https://github.com/LAMPDAVY/davylamp/commit/552cad0">552cad0</a></li>
+              <li><strong>Relay keeper.</strong> A scheduled worker relays the level when it changes and at least weekly, posts alerts to Telegram, and ships as a script anyone can run. Tested end to end with real relay transactions. <a href="https://github.com/LAMPDAVY/davylamp/commit/8784c64">8784c64</a></li>
+              <li><strong>Safe guard.</strong> Once the lamp trips, a Safe's owners can only queue transactions into a timelock, where a forged one can be cancelled. Tested against the canonical Safe deployment. <a href="https://github.com/LAMPDAVY/davylamp/commit/94b2440">94b2440</a></li>
+              <li><strong>Independent verifier.</strong> A separate Rust program re-derives the beacon check and every target point and must agree with the contracts' test data in CI. <a href="https://github.com/LAMPDAVY/davylamp/commit/75d91c6">75d91c6</a></li>
+              <li><strong>Static analysis in CI.</strong> Slither and the Foundry linter run on every change; any finding fails the build until it is fixed or explained in the code. <a href="https://github.com/LAMPDAVY/davylamp/commit/cc1df17">cc1df17</a></li>
+              <li><strong>Guard for integrators.</strong> A base contract that stops a function once the threat level reaches a limit, and on layer 2 also when the copy has not been refreshed recently. An example vault switches to a hash-based exit when the lamp trips. <a href="https://github.com/LAMPDAVY/davylamp/commit/afd2628">afd2628</a></li>
+              <li><strong>Copies on Arbitrum One and Robinhood Chain.</strong> Anyone can relay the lamp's level from Ethereum through each chain's own messaging. The copy accepts nothing else, and a late or repeated message can never lower it. Tested against the real Ethereum inboxes of both chains. <a href="https://github.com/LAMPDAVY/davylamp/commit/a406ecb">a406ecb</a></li>
+              <li><strong>Beacon checked on-chain.</strong> The lamp verifies a drand quicknet round itself when it is deployed, so the target points cannot be picked by whoever deploys it. <a href="https://github.com/LAMPDAVY/davylamp/commit/2cc8b5f">2cc8b5f</a></li>
+              <li><strong>Complete role history in the index.</strong> Role holders on Ethereum and Arbitrum are now read from full event history, which brought the scan to 195 keys. <a href="https://github.com/LAMPDAVY/davylamp/commit/f823956">f823956</a></li>
+              <li><strong>The lamp contract.</strong> Rungs, front-running-safe claims, bounties paid in the claiming transaction, and a threat level that only rises. No owner and no upgrade path. Target points are derived from the beacon and checked by the contract and by an independent TypeScript derivation in CI. <a href="https://github.com/LAMPDAVY/davylamp/commit/fcbc678">fcbc678</a></li>
+              <li><strong>Index universe v0.</strong> 20 targets across Ethereum, Arbitrum One, Base and Robinhood Chain, followed through proxy admins, multisigs, timelocks, governance and addresses relayed from Ethereum. <a href="https://github.com/LAMPDAVY/davylamp/commit/b1cd608">b1cd608</a></li>
+              <li><strong>Curve verifiers and benchmarks.</strong> On-chain key checks for the 160, 192, 224 and 256-bit curves, with measured gas costs. <a href="https://github.com/LAMPDAVY/davylamp/commit/e466112">e466112</a></li>
               </ul>
             </details>
           </li>
@@ -592,7 +592,7 @@
           </div>
           <div><label for="ct-message">Anything we should know <span class="optional">(optional)</span></label><textarea id="ct-message" name="message" maxlength="2000"></textarea></div>
           <button class="button primary" type="submit">Send</button>
-          <p class="form-note">We keep what you send only to reply to you, and never share it. Ask us to delete it at any time. Prefer public? <a href="https://github.com/pacong12/davylamp/issues/new">Open an issue on GitHub</a>.</p>
+          <p class="form-note">We keep what you send only to reply to you, and never share it. Ask us to delete it at any time. Prefer public? <a href="https://github.com/LAMPDAVY/davylamp/issues/new">Open an issue on GitHub</a>.</p>
           <p class="form-result" data-result aria-live="polite"></p>
         </form>
       </div>

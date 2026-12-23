@@ -186,7 +186,7 @@
         <a class="keep" href="/try" aria-current="page">Try the testnet</a>
         <a class="keep wide" href="/integrate">Integrate</a>
         <a class="keep wide" href="/whitepaper">Whitepaper</a>
-        <a href="https://github.com/pacong12/davylamp">Code</a>
+        <a href="https://github.com/LAMPDAVY/davylamp">Code</a>
         <button class="nav-wallet" type="button" data-nav-wallet>Connect wallet</button>
       </nav>
     </header>
@@ -235,7 +235,7 @@
           <li data-task="claim">
             <div>
               <h3>Solve a rung and claim it</h3>
-              <p>Pick an open rung below, find its key with <a href="https://github.com/pacong12/davylamp/tree/main/solver">davy-solve</a> or your own tool, and claim it. Each rung goes to the first solver; if the small ones are taken, the 56-bit rung takes about 20 seconds on a laptop and the 64-bit one a few minutes.</p>
+              <p>Pick an open rung below, find its key with <a href="https://github.com/LAMPDAVY/davylamp/tree/main/solver">davy-solve</a> or your own tool, and claim it. Each rung goes to the first solver; if the small ones are taken, the 56-bit rung takes about 20 seconds on a laptop and the 64-bit one a few minutes.</p>
               <div class="go"><a class="button quiet small" href="#rungs">Pick a rung</a></div>
             </div>
             <span class="status" data-task-status>Not yet</span>
@@ -252,7 +252,7 @@
             <div>
               <h3>Tell us what broke</h3>
               <p>Anything confusing, slow or wrong, on this page or in the contracts. Optional, and the most useful of all.</p>
-              <div class="go"><a class="button quiet small" href="https://github.com/pacong12/davylamp/issues/new?title=Testnet%20feedback%3A%20&amp;labels=testnet">Open an issue</a></div>
+              <div class="go"><a class="button quiet small" href="https://github.com/LAMPDAVY/davylamp/issues/new?title=Testnet%20feedback%3A%20&amp;labels=testnet">Open an issue</a></div>
             </div>
             <span class="status">Optional</span>
           </li>
@@ -262,7 +262,7 @@
       <section id="rungs" aria-labelledby="rungs-heading">
         <h2 id="rungs-heading">Training rungs</h2>
         <p>Each rung is a point Q on a small elliptic curve. Find k with k &times; G = Q and claim it. The points come from a drand beacon, so nobody, us included, knew any key in advance. Training rungs carry no bounty and never touch the lamp's threat level.</p>
-        <p class="fine">Contract <a class="mono" data-link="training" href="#">loading</a>. The reference solver, <a href="https://github.com/pacong12/davylamp/tree/main/solver">davy-solve</a>, takes the command shown under each rung: <code>cargo run --release --</code> followed by its arguments.</p>
+        <p class="fine">Contract <a class="mono" data-link="training" href="#">loading</a>. The reference solver, <a href="https://github.com/LAMPDAVY/davylamp/tree/main/solver">davy-solve</a>, takes the command shown under each rung: <code>cargo run --release --</code> followed by its arguments.</p>
         <ol class="rungs" data-rungs aria-label="Training rungs, smallest first">
           <li><div class="rung-head"><span class="work">Reading the rungs from Sepolia.</span></div></li>
         </ol>

@@ -151,7 +151,7 @@
         <a class="keep" href="/try">Try the testnet</a>
         <a class="keep wide" href="/integrate" aria-current="page">Integrate</a>
         <a class="keep wide" href="/whitepaper">Whitepaper</a>
-        <a href="https://github.com/pacong12/davylamp">Code</a>
+        <a href="https://github.com/LAMPDAVY/davylamp">Code</a>
         <button class="nav-wallet" type="button" data-nav-wallet>Connect wallet</button>
       </nav>
     </header>
@@ -184,7 +184,7 @@
         <div class="step-body">
           <h2 id="s2">Inherit the guard</h2>
           <p>With Foundry, install the repository and map its contracts. The guard needs Solidity 0.8.30 or later and nothing else.</p>
-          <div class="code"><pre>forge install pacong12/davylamp
+          <div class="code"><pre>forge install LAMPDAVY/davylamp
 echo 'davy/=lib/davylamp/contracts/src/' &gt;&gt; remappings.txt</pre></div>
           <p>Then inherit <code>DavyGuard</code>, pass the signal and the maximum age, and put <code>whenThreatBelow(1)</code> on every function an ECDSA key authorises: withdrawals, transfers out, upgrades, role changes.</p>
           <div class="code"><pre><span class="k">import</span> {DavyGuard} <span class="k">from</span> <span class="m">"davy/guard/DavyGuard.sol"</span>;
@@ -213,8 +213,8 @@ echo 'davy/=lib/davylamp/contracts/src/' &gt;&gt; remappings.txt</pre></div>
         <div class="step-body">
           <h2 id="s3">Keep one door open</h2>
           <p>Stopping ECDSA-authorised calls protects funds only if their owners can still leave another way. Give users an exit that a quantum computer cannot forge, and leave it unguarded, or open it with <code>whenThreatAtLeast(1)</code> once the lamp trips.</p>
-          <p>The example vault does this with a hash commitment: at deposit each user commits to <code>keccak256(secret, destination)</code>; recovery reveals the secret and pays only to that destination, so a front-runner who copies the secret can only send the funds where the owner already chose. Hash preimages are not weakened by Shor's algorithm. <a href="https://github.com/pacong12/davylamp/blob/main/contracts/src/examples/GuardedVault.sol">Read GuardedVault.sol</a>, about seventy lines.</p>
-          <p class="note">For a Safe, use the transaction guard instead of a modifier: once the lamp trips, owners can only queue transactions into a timelock, where a forged one can be cancelled. <a href="https://github.com/pacong12/davylamp/blob/main/contracts/src/integrations/safe/DavySafeGuard.sol">DavySafeGuard.sol</a>.</p>
+          <p>The example vault does this with a hash commitment: at deposit each user commits to <code>keccak256(secret, destination)</code>; recovery reveals the secret and pays only to that destination, so a front-runner who copies the secret can only send the funds where the owner already chose. Hash preimages are not weakened by Shor's algorithm. <a href="https://github.com/LAMPDAVY/davylamp/blob/main/contracts/src/examples/GuardedVault.sol">Read GuardedVault.sol</a>, about seventy lines.</p>
+          <p class="note">For a Safe, use the transaction guard instead of a modifier: once the lamp trips, owners can only queue transactions into a timelock, where a forged one can be cancelled. <a href="https://github.com/LAMPDAVY/davylamp/blob/main/contracts/src/integrations/safe/DavySafeGuard.sol">DavySafeGuard.sol</a>.</p>
         </div>
       </section>
 

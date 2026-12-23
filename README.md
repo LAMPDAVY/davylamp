@@ -25,7 +25,7 @@ The design is described in the whitepaper, [`site/public/whitepaper.html`](site/
 ## Setup
 
 ```sh
-git clone --recursive https://github.com/pacong12/davylamp.git
+git clone --recursive https://github.com/LAMPDAVY/davylamp.git
 cd davylamp
 bun install
 cp .env.example .env   # optional: your own RPC URLs

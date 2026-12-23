@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Report privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**
-(https://github.com/pacong12/davylamp/security/advisories/new). Please do not open a public issue or pull
+(https://github.com/LAMPDAVY/davylamp/security/advisories/new). Please do not open a public issue or pull
 request for a security problem.
 
 Include what you found, where (file and line, or contract address and chain), and how to reproduce it. We
