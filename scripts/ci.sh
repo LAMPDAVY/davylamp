@@ -11,7 +11,7 @@ bun run --cwd contracts typecheck
 bun run --cwd keeper typecheck
 bun run --cwd index test
 bun run --cwd keeper test
-(cd site && bunx wrangler deploy --dry-run > /dev/null)
+(cd site && bun scripts/build-pages.ts > /dev/null && bunx wrangler deploy --dry-run > /dev/null)
 (cd keeper && bunx wrangler deploy --dry-run > /dev/null)
 
 echo "== contracts"

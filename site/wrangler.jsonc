@@ -1,26 +1,10 @@
 {
-  // Served on workers.dev until a domain is registered. Static pages come from ./public; src/worker.ts adds
-  // the waitlist, the contact form and the relay check under /api/.
-  // Secrets, set with `wrangler secret put`, never in this file:
-  //   IP_SALT              random string; IPs are stored only as salted hashes, for rate limits
-  //   TELEGRAM_BOT_TOKEN   optional; forwards each submission to the team chat
-  //   TELEGRAM_CHAT_ID     optional; that chat
+  // The old Worker, davy.<account>.workers.dev. The site now lives on Cloudflare Pages at davylamp.pages.dev
+  // (pages/wrangler.jsonc, deployed with `bun run deploy:pages`); this Worker only redirects there, so links
+  // already shared keep working. Deploy it with `wrangler deploy` from this folder.
   "name": "davy",
-  "main": "src/worker.ts",
+  "main": "src/redirect.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "not_found_handling": "404-page"
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "davy-site",
-      "database_id": "e7e20901-f43b-458d-b6d1-97bc6b8033fe",
-      "migrations_dir": "migrations"
-    }
-  ],
   "observability": { "enabled": true }
 }

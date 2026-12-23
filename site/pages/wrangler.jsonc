@@ -1,0 +1,17 @@
+{
+  // Cloudflare Pages project davylamp.pages.dev: the public site. `bun run build:pages` (in site/) copies
+  // ./public into ./pages/dist and bundles src/worker.ts as dist/_worker.js, which Pages runs for /api/* only
+  // (dist/_routes.json); every other path is a static file. Same D1 database as the Worker.
+  // Secrets, set with `wrangler pages secret put --project-name davylamp`, never in this file:
+  //   IP_SALT, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (see ../wrangler.jsonc)
+  "name": "davylamp",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "davy-site",
+      "database_id": "e7e20901-f43b-458d-b6d1-97bc6b8033fe"
+    }
+  ]
+}

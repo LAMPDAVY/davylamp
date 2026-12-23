@@ -36,7 +36,17 @@ jobs:
           bun-version: 1.4.5
       - if: steps.creds.outputs.ok == 'true'
         run: bun install --frozen-lockfile
-      - name: Deploy Worker
+      - name: Deploy to Cloudflare Pages (davylamp.pages.dev)
+        if: steps.creds.outputs.ok == 'true'
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          bun scripts/build-pages.ts
+          bunx wrangler pages deploy --cwd pages --project-name davylamp --branch main --commit-hash "$GITHUB_SHA"
+      # The old Worker only redirects to Pages; redeploy it when its own files change.
+      - name: Deploy the redirect Worker
         if: steps.creds.outputs.ok == 'true'
         working-directory: site
         env:

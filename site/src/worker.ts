@@ -33,6 +33,19 @@ interface Env {
   TELEGRAM_CHAT_ID?: string;
   /** Sepolia RPC used to scan relay events; it must serve logs in ranges of LOG_RANGE blocks. */
   LOG_RPC_URL?: string;
+  /** The relay keeper's status endpoint, served here so pages link only to the site. */
+  KEEPER_STATUS_URL?: string;
+}
+
+const KEEPER_STATUS = "https://davy-keeper.mutingudin12.workers.dev/status";
+
+/** The keeper's /status, fetched server-side and cached for a minute. */
+async function keeperStatus(env: Env): Promise<Response> {
+  const r = await fetch(env.KEEPER_STATUS_URL ?? KEEPER_STATUS, { cf: { cacheTtl: 60 } } as RequestInit);
+  return new Response(r.body, {
+    status: r.status,
+    headers: { "content-type": "application/json", "cache-control": "public, max-age=60" },
+  });
 }
 interface Ctx {
   waitUntil(p: Promise<unknown>): void;
@@ -218,6 +231,7 @@ export default {
         if (url.pathname === "/api/waitlist" && request.method === "POST") return await waitlist(request, env, ctx);
         if (url.pathname === "/api/contact" && request.method === "POST") return await contact(request, env, ctx);
         if (url.pathname === "/api/relayed" && request.method === "GET") return await relayed(url, env);
+        if (url.pathname === "/api/keeper-status" && request.method === "GET") return await keeperStatus(env);
         return json({ error: "not found" }, 404);
       } catch {
         return json({ error: "Something went wrong on our side. Try again in a minute." }, 500);

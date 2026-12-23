@@ -3,7 +3,9 @@
   "private": true,
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "build:pages": "bun scripts/build-pages.ts",
+    "deploy:pages": "bun scripts/build-pages.ts && wrangler pages deploy --cwd pages --project-name davylamp --branch main"
   },
   "devDependencies": {
     "wrangler": "^4.173.0"

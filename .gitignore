@@ -11,3 +11,4 @@ index/out/
 verifier/target/
 solver/target/
 .dev.vars
+site/pages/dist/

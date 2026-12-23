@@ -32,6 +32,7 @@ jobs:
           bun run --cwd keeper test
       - name: Worker dry runs
         run: |
+          (cd site && bun scripts/build-pages.ts)
           bunx --cwd site wrangler deploy --dry-run
           bunx --cwd keeper wrangler deploy --dry-run
 

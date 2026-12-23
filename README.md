@@ -18,7 +18,7 @@ The design is described in the whitepaper, [`site/public/whitepaper.html`](site/
 | `keeper/` | Relay keeper: Cloudflare Worker cron, Telegram bot and a public relay script |
 | `verifier/` | Independent Rust check of the beacon, the target points and the training curves |
 | `solver/` | Reference solver for the training ground's rungs (Pollard rho, Rust, no dependencies) |
-| `site/` | Cloudflare Worker: the landing page, whitepaper and try-the-testnet page, plus a small API (`src/worker.ts`, D1) for the mainnet waitlist, the integrator and sponsor form, and the relay check |
+| `site/` | The site at https://davylamp.pages.dev (Cloudflare Pages): landing page, whitepaper, try-the-testnet and integrator pages, plus a small API (`src/worker.ts`, D1) for the waitlist, the contact form, the relay check and the keeper status. The old workers.dev address redirects there (`src/redirect.ts`) |
 | `audit/` | Audit package: scope with line counts, trust model, invariants and their tests, known issues, freeze checklist |
 | `scripts/ci.sh` | Runs the CI checks locally |
 
