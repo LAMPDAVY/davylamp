@@ -2,6 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {IDavyLamp} from "./interfaces/IDavyLamp.sol";
+import {DavyLevels} from "./lib/DavyLevels.sol";
 import {DrandQuicknet} from "./lib/DrandQuicknet.sol";
 import {PointDerivation} from "./lib/PointDerivation.sol";
 import {KoblitzMul} from "./verifiers/KoblitzMul.sol";
@@ -211,23 +212,14 @@ contract DavyLamp is IDavyLamp {
     // ---------------------------------------------------------------- internals
 
     function _raise(Tier tier, uint8 level) internal {
-        if (tier == Tier.Armed) {
-            uint8 from = threatLevel;
-            if (level > from) {
-                threatLevel = level;
-                // forge-lint: disable-next-line(unsafe-typecast)
-                lastChange = uint64(block.timestamp);
-                emit LevelRaised(Tier.Armed, from, level);
-            }
-        } else {
-            uint8 from = warningLevel;
-            if (level > from) {
-                warningLevel = level;
-                // forge-lint: disable-next-line(unsafe-typecast)
-                lastChange = uint64(block.timestamp);
-                emit LevelRaised(Tier.Warning, from, level);
-            }
-        }
+        (uint8 fromThreat, uint8 fromWarning) = (threatLevel, warningLevel);
+        (uint8 threat, uint8 warning, bool changed) = DavyLevels.next(fromThreat, fromWarning, tier, level);
+        if (!changed) return;
+        (threatLevel, warningLevel) = (threat, warning);
+        // forge-lint: disable-next-line(unsafe-typecast)
+        lastChange = uint64(block.timestamp);
+        if (tier == Tier.Armed) emit LevelRaised(Tier.Armed, fromThreat, threat);
+        else emit LevelRaised(Tier.Warning, fromWarning, warning);
     }
 
     function _rung(uint8 rungId) internal view returns (Rung storage) {

@@ -11,6 +11,8 @@ import {DavyLampMirror} from "../../src/mirrors/DavyLampMirror.sol";
 import {DavyLampMirrorBase} from "../../src/mirrors/DavyLampMirrorBase.sol";
 import {DavyLampOpMirror} from "../../src/mirrors/DavyLampOpMirror.sol";
 import {DavyGuard} from "../../src/guard/DavyGuard.sol";
+import {IDavyLamp} from "../../src/interfaces/IDavyLamp.sol";
+import {DavyLevels} from "../../src/lib/DavyLevels.sol";
 import {IDavyLampSignal} from "../../src/interfaces/IDavyLampSignal.sol";
 import {DavySafeGuard} from "../../src/integrations/safe/DavySafeGuard.sol";
 import {IDelayModifier, Operation} from "../../src/integrations/safe/ISafeInterfaces.sol";
@@ -147,6 +149,25 @@ contract OpMirrorSymbolicTest is Test {
         vm.prank(caller);
         (bool ok,) = address(mirror).call(abi.encodeCall(DavyLampMirrorBase.update, (t, w, c, o)));
         assert(ok == (caller == L2_MESSENGER && sender == RELAY));
+    }
+}
+
+contract LevelsSymbolicTest is Test {
+    /// The lamp's level rule, the function `_raise` calls: for every current pair of levels, tier and rung level,
+    /// the levels never fall, an armed rung never moves warningLevel and a warning rung never moves threatLevel,
+    /// the moved level becomes the larger of the two, and `changed` says exactly whether something rose.
+    function check_levelsRule(uint8 threatNow, uint8 warningNow, bool armed, uint8 level) public pure {
+        IDavyLamp.Tier tier = armed ? IDavyLamp.Tier.Armed : IDavyLamp.Tier.Warning;
+        (uint8 t, uint8 w, bool changed) = DavyLevels.next(threatNow, warningNow, tier, level);
+        assert(t >= threatNow && w >= warningNow);
+        if (armed) {
+            assert(w == warningNow);
+            assert(t == (level > threatNow ? level : threatNow));
+        } else {
+            assert(t == threatNow);
+            assert(w == (level > warningNow ? level : warningNow));
+        }
+        assert(changed == (t != threatNow || w != warningNow));
     }
 }
 
