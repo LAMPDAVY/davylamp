@@ -302,11 +302,16 @@
     const EXPLORER = "https://sepolia.etherscan.io";
     // For local testing only: ?rpc=<url> reads from another Sepolia node, such as an anvil fork.
     const RPC = new URLSearchParams(location.search).get("rpc") || "https://ethereum-sepolia-rpc.publicnode.com";
+    // kind "arbitrum": a retryable ticket through the chain's Inbox, priced like the keeper does. kind "op": an OP
+    // Stack copy (Base), sent through its L1CrossDomainMessenger with no fee; the L2 gas is bought with the
+    // Sepolia gas of the relay call. A Base Sepolia target joins this list when its copy is deployed, for example
+    // { name: "Base Sepolia", chainId: 84532, kind: "op", relay: "0x…", rpcs: ["https://sepolia.base.org"],
+    //   explorer: "https://sepolia.basescan.org" }.
     const TARGETS = [
-      { name: "Arbitrum Sepolia", chainId: 421614, relay: "0xA6D0d4B078925FDD6B1ad3664AcA8aD82216c151",
+      { name: "Arbitrum Sepolia", chainId: 421614, kind: "arbitrum", relay: "0xA6D0d4B078925FDD6B1ad3664AcA8aD82216c151",
         inbox: "0xaAe29B0366299461418F5324a79Afc425BE5ae21", rpcs: ["https://sepolia-rollup.arbitrum.io/rpc", "https://arbitrum-sepolia-rpc.publicnode.com", "https://arbitrum-sepolia.drpc.org"],
         explorer: "https://sepolia.arbiscan.io" },
-      { name: "Robinhood Chain testnet", chainId: 46630, relay: "0x38979eb08D79fA545D88fE077A38Fe0F676a83e2",
+      { name: "Robinhood Chain testnet", chainId: 46630, kind: "arbitrum", relay: "0x38979eb08D79fA545D88fE077A38Fe0F676a83e2",
         inbox: "0xF2939afA86F6f933A3CE17fCAB007907B6b0B7a4", rpcs: ["https://robinhood-testnet.drpc.org", "https://46630.rpc.thirdweb.com", "https://rpc.testnet.chain.robinhood.com"],
         explorer: "https://explorer.testnet.chain.robinhood.com" },
     ];
@@ -323,6 +328,7 @@
       "function payload() view returns (bytes)",
       "function relay(uint256 maxSubmissionCost, uint256 gasLimit, uint256 maxFeePerGas) payable returns (uint256)",
     ]);
+    const OP_RELAY_ABI = parseAbi(["function payload() view returns (bytes)", "function relay()"]);
     const INBOX_ABI = parseAbi(["function calculateRetryableSubmissionFee(uint256 dataLength, uint256 baseFee) view returns (uint256)"]);
     const MIRROR_ABI = parseAbi([
       "function threatLevel() view returns (uint8)",
@@ -555,6 +561,12 @@
     // Same pricing as the keeper (keeper/src/chain.ts): the Inbox's submission fee at the current Sepolia base
     // fee times 3, the mirror's update gas estimated on the L2 from the relay's alias plus 50%, L2 gas price times 3.
     async function quote(t, l2) {
+      if (t.kind === "op") {
+        // Nothing to price in ETH: report the Sepolia gas the relay call takes, which buys the L2 gas.
+        const gas = await l1.estimateContractGas({ address: t.relay, abi: OP_RELAY_ABI, functionName: "relay", account: wallet.address ?? "0x000000000000000000000000000000000000dEaD" });
+        const gasPrice = await l1.getGasPrice();
+        return { op: true, gas, value: 0n, gasCost: gas * gasPrice };
+      }
       const [payload, block, alias] = await Promise.all([
         l1.readContract({ address: t.relay, abi: RELAY_ABI, functionName: "payload" }),
         l1.getBlock(),
@@ -596,7 +608,10 @@
 
         const read = async () => {
           const priced = quote(t, l2).then(
-            (f) => { set("fee", `${Number(formatEther(f.value)).toFixed(6)} ETH`); return f; },
+            (f) => {
+              set("fee", f.op ? `none; about ${Number(formatEther(f.gasCost)).toFixed(6)} ETH of Sepolia gas` : `${Number(formatEther(f.value)).toFixed(6)} ETH`);
+              return f;
+            },
             () => { set("fee", "could not be priced"); return null; });
           try {
             const [level, at] = await Promise.all([
@@ -611,14 +626,21 @@
         };
         read();
         button.addEventListener("click", async () => {
-          msg.className = "message"; msg.textContent = "Pricing the ticket.";
+          msg.className = "message"; msg.textContent = t.kind === "op" ? "Preparing the relay." : "Pricing the ticket.";
           button.disabled = true;
           try {
-            const f = await quote(t, l2);
-            msg.textContent = "Confirm the relay in your wallet.";
-            const receipt = await send({ address: t.relay, abi: RELAY_ABI, functionName: "relay", args: [f.maxSubmissionCost, f.gasLimit, f.maxFeePerGas], value: f.value });
+            let receipt;
+            if (t.kind === "op") {
+              msg.textContent = "Confirm the relay in your wallet. It sends no ETH, only gas.";
+              receipt = await send({ address: t.relay, abi: OP_RELAY_ABI, functionName: "relay", args: [] });
+            } else {
+              const f = await quote(t, l2);
+              msg.textContent = "Confirm the relay in your wallet.";
+              receipt = await send({ address: t.relay, abi: RELAY_ABI, functionName: "relay", args: [f.maxSubmissionCost, f.gasLimit, f.maxFeePerGas], value: f.value });
+            }
             msg.textContent = "";
-            msg.append("Sent. The copy updates when the ticket lands on the layer 2, usually within 15 minutes. ", el("a", { href: `${EXPLORER}/tx/${receipt.transactionHash}`, text: "See the transaction" }), ".");
+            const lands = t.kind === "op" ? "when the message is delivered on the layer 2, usually within a few minutes" : "when the ticket lands on the layer 2, usually within 15 minutes";
+            msg.append(`Sent. The copy updates ${lands}. `, el("a", { href: `${EXPLORER}/tx/${receipt.transactionHash}`, text: "See the transaction" }), ".");
             checkTasks();
           } catch (e) {
             msg.className = "message error"; msg.textContent = why(e);

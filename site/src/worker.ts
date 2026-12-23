@@ -59,8 +59,13 @@ const KINDS: Record<string, string> = {
 };
 const RELAYS = ["0xA6D0d4B078925FDD6B1ad3664AcA8aD82216c151", "0x38979eb08D79fA545D88fE077A38Fe0F676a83e2"];
 const RELAY_DEPLOY_BLOCK = 12349306;
-// keccak256("Relayed(uint256,uint8,uint8,uint64)")
-const RELAYED_TOPIC = "0xd1529f7cd7ee10f9a2f781060e05b73487e9f14cf6bab9c1fa3faef8c1ac1cb5";
+// The two relay families emit different events. Arbitrum: keccak256("Relayed(uint256,uint8,uint8,uint64)"), with the
+// ticket id; OP Stack (Base): keccak256("Relayed(uint8,uint8,uint64)"). Either counts as a relay; OP Stack relays
+// join RELAYS when the Base copy is deployed.
+const RELAYED_TOPICS = [
+  "0xd1529f7cd7ee10f9a2f781060e05b73487e9f14cf6bab9c1fa3faef8c1ac1cb5",
+  "0x6f9e12010a9c5dc37d582c2a3a227b049f44e0bfed48238cf298ec72a30813f2",
+];
 const LOG_RANGE = 1000;
 const MAX_PER_HOUR = 5;
 
@@ -186,7 +191,7 @@ async function scanRelays(env: Env): Promise<number> {
   for (let chunk = 0; chunk < 40 && from <= latest; chunk++) {
     const to = Math.min(from + LOG_RANGE - 1, latest);
     const logs = await rpc<{ transactionHash: string; blockNumber: string; address: string }[]>(url, "eth_getLogs", [
-      { address: RELAYS, topics: [RELAYED_TOPIC], fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` },
+      { address: RELAYS, topics: [RELAYED_TOPICS], fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` },
     ]);
     const rows = [];
     for (const l of logs) {
