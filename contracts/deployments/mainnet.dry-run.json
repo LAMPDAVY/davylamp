@@ -1,0 +1,150 @@
+{
+  "network": "mainnet",
+  "deployer": "0x000000000000000000000000000000000000dEaD",
+  "createx": "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed",
+  "l1ChainId": 1,
+  "l1Explorer": "https://etherscan.io",
+  "beacon": {
+    "round": 1000,
+    "signature": "0x00000000000000000000000000000000144679b9a59af2ec876b1a6b1ad52ea9b1615fc3982b19576350f93447cb1125e342b73a8dd2bacbe47e4b6b63ed5e390000000000000000000000000000000011f92e4521ef54f047b64b85fa98db2d46f0f44add1f60b93f8a0dbddd63b34f238657c2d93aed18b90bddd60a01b6d2",
+    "compressed": "0xb44679b9a59af2ec876b1a6b1ad52ea9b1615fc3982b19576350f93447cb1125e342b73a8dd2bacbe47e4b6b63ed5e39",
+    "randomness": "0xfe290beca10872ef2fb164d2aa4442de4566183ec51c56ff3cd603d930e54fdd"
+  },
+  "lamp": {
+    "salt": "0x000000000000000000000000000000000000dEaD006c616d702e763100000000",
+    "address": "0x590F29F2be783096BDf436489Ca69F2D2B5ab1A4"
+  },
+  "rungs": [
+    {
+      "curve": "Secp160k1",
+      "bits": 160,
+      "tier": 1,
+      "level": 1,
+      "useEcrecover": false,
+      "p": "0x000000000000000000000000fffffffffffffffffffffffffffffffeffffac73",
+      "n": "0x00000000000000000000000100000000000000000001b8fa16dfab9aca16b6b3",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000007",
+      "gx": "0x0000000000000000000000003b4c382ce37aa192a4019e763036f4f5dd4d7ebb",
+      "gy": "0x000000000000000000000000938cf935318fdced6bc28286531733c3f03c4fee",
+      "counter": 3,
+      "qx": "0x0000000000000000000000003841a7f205e4e91a4bfbd22d52229567b88ec9e5",
+      "qy": "0x00000000000000000000000002233ea3b09a754903c1945bea82ef824205ed22"
+    },
+    {
+      "curve": "Secp192k1",
+      "bits": 192,
+      "tier": 1,
+      "level": 2,
+      "useEcrecover": false,
+      "p": "0x0000000000000000fffffffffffffffffffffffffffffffffffffffeffffee37",
+      "n": "0x0000000000000000fffffffffffffffffffffffe26f2fc170f69466a74defd8d",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000003",
+      "gx": "0x0000000000000000db4ff10ec057e9ae26b07d0280b7f4341da5d1b1eae06c7d",
+      "gy": "0x00000000000000009b2f2f6d9c5628a7844163d015be86344082aa88d95e2f9d",
+      "counter": 1,
+      "qx": "0x0000000000000000e5cca4cefb5a25786a245d81c921c616c98a5a47deb5573b",
+      "qy": "0x00000000000000004e17041fa8c345aac9f125fa6fb2d386a32e690d9bcc4386"
+    },
+    {
+      "curve": "Secp224k1",
+      "bits": 224,
+      "tier": 1,
+      "level": 3,
+      "useEcrecover": false,
+      "p": "0x00000000fffffffffffffffffffffffffffffffffffffffffffffffeffffe56d",
+      "n": "0x000000010000000000000000000000000001dce8d2ec6184caf0a971769fb1f7",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000005",
+      "gx": "0x00000000a1455b334df099df30fc28a169a467e9e47075a90f7e650eb6b7a45c",
+      "gy": "0x000000007e089fed7fba344282cafbd6f7e319f7c0b0bd59e2ca4bdb556d61a5",
+      "counter": 3,
+      "qx": "0x00000000df67a9951eeaa8176a3b9c28ccac9feb8be26cfe1cb816fa93d34b74",
+      "qy": "0x000000007618d56b9b9cb3a31332f6b0481c59c3059c85995e49bc99201d7556"
+    },
+    {
+      "curve": "Secp256k1",
+      "bits": 256,
+      "tier": 1,
+      "level": 4,
+      "useEcrecover": true,
+      "p": "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f",
+      "n": "0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000007",
+      "gx": "0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "gy": "0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8",
+      "counter": 1,
+      "qx": "0x18d9bfbe07fb7668efc9c7946bbb8b7e98d10b89b40212d72b6a4d66bb7af1bf",
+      "qy": "0x6dd6f61e0c0ccc38a95d4aabc381a766ec5aaec1599ae74b61dfb419f08d892c"
+    },
+    {
+      "curve": "Warn112",
+      "bits": 112,
+      "tier": 0,
+      "level": 1,
+      "useEcrecover": false,
+      "p": "0x000000000000000000000000000000000000ffffffffffffffffffffffffff43",
+      "n": "0x000000000000000000000000000000000001000000000000010de73b2b8cd925",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000002",
+      "gx": "0x0000000000000000000000000000000000000000000000000000000000000002",
+      "gy": "0x000000000000000000000000000000000000d9700600320e1e9a22803028f002",
+      "counter": 4,
+      "qx": "0x000000000000000000000000000000000000649920091f2d8f7bd7a524ce6c79",
+      "qy": "0x0000000000000000000000000000000000003439e694476f8c14f31968d15ed2"
+    },
+    {
+      "curve": "Warn128",
+      "bits": 128,
+      "tier": 0,
+      "level": 2,
+      "useEcrecover": false,
+      "p": "0x00000000000000000000000000000000ffffffffffffffffffffffffffffad47",
+      "n": "0x000000000000000000000000000000010000000000000001e246bc1979c3bb07",
+      "b": "0x0000000000000000000000000000000000000000000000000000000000000007",
+      "gx": "0x0000000000000000000000000000000000000000000000000000000000000001",
+      "gy": "0x000000000000000000000000000000001ad2390df1bdfe422d7411186179fb92",
+      "counter": 2,
+      "qx": "0x00000000000000000000000000000000976f2b1c537690e7bdbe423043ecf553",
+      "qy": "0x0000000000000000000000000000000050751af7130a7c93295a447969033b72"
+    }
+  ],
+  "targets": [
+    {
+      "name": "Arbitrum One",
+      "chainId": 42161,
+      "kind": "arbitrum",
+      "inbox": "0x4Dbd4fc535Ac27206064B68FfCf827b0A60BAB3f",
+      "messenger": "0x0000000000000000000000000000000000000000",
+      "rpcEnv": "ARBITRUM_RPC_URL",
+      "explorer": "https://arbiscan.io",
+      "relaySalt": "0x000000000000000000000000000000000000dEaD0072656c6179343231363100",
+      "relay": "0xE110787B8d3C0286B63cCAad426ec67914B0cBBf",
+      "mirrorSalt": "0x000000000000000000000000000000000000dEaD006d6972726f722e76310000",
+      "mirror": "0xF6274fF2c77b2A0Ada3Ccf88A5EABf132C4A50c9"
+    },
+    {
+      "name": "Robinhood Chain",
+      "chainId": 4663,
+      "kind": "arbitrum",
+      "inbox": "0x1A07cc4BD17E0118BdB54D70990D2158AbAD7a2D",
+      "messenger": "0x0000000000000000000000000000000000000000",
+      "rpcEnv": "ROBINHOOD_RPC_URL",
+      "explorer": "https://explorer.chain.robinhood.com",
+      "relaySalt": "0x000000000000000000000000000000000000dEaD0072656c6179343636330000",
+      "relay": "0xcf71Fd4b33113531871C1D1927Ee59eD60461FC4",
+      "mirrorSalt": "0x000000000000000000000000000000000000dEaD006d6972726f722e76310000",
+      "mirror": "0xF6274fF2c77b2A0Ada3Ccf88A5EABf132C4A50c9"
+    },
+    {
+      "name": "Base",
+      "chainId": 8453,
+      "kind": "op",
+      "inbox": "0x0000000000000000000000000000000000000000",
+      "messenger": "0x866E82a600A1414e583f7F13623F1aC5d58b0Afa",
+      "rpcEnv": "BASE_RPC_URL",
+      "explorer": "https://basescan.org",
+      "relaySalt": "0x000000000000000000000000000000000000dEaD0072656c6179383435330000",
+      "relay": "0xf0C79D49f687DED593168bB30d1106F30612826a",
+      "mirrorSalt": "0x000000000000000000000000000000000000dEaD006d6972726f722e76310000",
+      "mirror": "0xF6274fF2c77b2A0Ada3Ccf88A5EABf132C4A50c9"
+    }
+  ]
+}

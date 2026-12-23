@@ -26,22 +26,19 @@ interface IL2Messenger {
 ///         real message through Base's L1 messenger, deploys each mirror at its predicted address, and delivers
 ///         the payload the way each rollup does: from the relay's alias on Arbitrum chains, through the real L2
 ///         messenger on Base.
-///         Runs when SEPOLIA_RPC_URL is set; the L2 RPCs default to public endpoints.
+///         The same run on forks of Ethereum, Arbitrum One, Robinhood Chain and Base checks the mainnet layout.
+///         Each runs when its L1 RPC (SEPOLIA_RPC_URL, ETH_RPC_URL) is set; the L2 RPCs default to public endpoints.
 contract DeployDryRunTest is Test, DavyDeployer {
     uint160 internal constant ALIAS_OFFSET = uint160(0x1111000000000000000000000000000000001111);
 
     string internal json;
-    bool internal enabled;
 
-    function setUp() public {
-        enabled = bytes(vm.envOr("SEPOLIA_RPC_URL", string(""))).length != 0;
-        if (!enabled) {
-            vm.skip(true);
-            return;
-        }
-        // Inputs for a stand-in deployer and a past drand round; the real file is generated for the real
-        // deployer and an announced round.
-        json = _config("testnet.dry-run");
+    function test_dryRunTestnet() public {
+        _dryRun("testnet.dry-run", "SEPOLIA_RPC_URL");
+    }
+
+    function test_dryRunMainnet() public {
+        _dryRun("mainnet.dry-run", "ETH_RPC_URL");
     }
 
     function _l2Rpc(uint256 chainId) internal view returns (string memory) {
@@ -52,15 +49,26 @@ contract DeployDryRunTest is Test, DavyDeployer {
             return vm.envOr("ROBINHOOD_TESTNET_RPC_URL", string("https://rpc.testnet.chain.robinhood.com"));
         }
         if (chainId == 84532) return vm.envOr("BASE_SEPOLIA_RPC_URL", string("https://sepolia.base.org"));
+        if (chainId == 42161) return vm.envOr("ARBITRUM_RPC_URL", string("https://arb1.arbitrum.io/rpc"));
+        if (chainId == 4663) return vm.envOr("ROBINHOOD_RPC_URL", string("https://robinhood.drpc.org"));
+        if (chainId == 8453) return vm.envOr("BASE_RPC_URL", string("https://base-rpc.publicnode.com"));
         revert UnknownChain(chainId);
     }
 
-    function test_dryRunTestnet() public {
+    /// @dev Inputs come from a file for a stand-in deployer and a past drand round; the real file is generated for
+    ///      the real deployer and an announced round.
+    function _dryRun(string memory network, string memory l1Env) internal {
+        string memory l1Rpc = vm.envOr(l1Env, string(""));
+        if (bytes(l1Rpc).length == 0) {
+            vm.skip(true);
+            return;
+        }
+        json = _config(network);
         address deployer = _deployer(json);
         Target[] memory ts = _targets(json);
 
         // Ethereum side.
-        vm.createSelectFork(vm.envString("SEPOLIA_RPC_URL"));
+        vm.createSelectFork(l1Rpc);
         assertEq(block.chainid, _l1ChainId(json));
         vm.startPrank(deployer);
         (address lamp, address[] memory relays) = _deployL1(json);
