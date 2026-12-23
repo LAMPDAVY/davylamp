@@ -8,7 +8,7 @@ For auditors quoting or reviewing Davy. Everything here is public; the repositor
   rises and takes the bounty in the same transaction. Copies of the level on Arbitrum-family and OP Stack rollups receive
   it through their own messaging (retryable tickets, the OP Stack messenger), and contracts gate functions on it
   with a small guard.
-- **Read first:** the [whitepaper](https://davy.mutingudin12.workers.dev/whitepaper) (design and reasoning),
+- **Read first:** the [whitepaper](https://davylamp.pages.dev/whitepaper) (design and reasoning),
   [contracts/README.md](../contracts/README.md) (layout, deployment, commands).
 - **Testnet:** live on Sepolia since 2026-12-17, with copies on Arbitrum Sepolia and Robinhood Chain testnet.
   Every contract is source-verified; addresses are in [contracts/deployments/testnet.json](../contracts/deployments/testnet.json).
