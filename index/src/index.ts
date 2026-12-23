@@ -6,6 +6,7 @@
 //   bun run scan assess          re-grade the saved out/*.json without network calls, print a table
 //   bun run scan value [id]      add the value at risk to the saved out/<id>.json (see value.ts)
 //   bun run scan disclose <dir>  write one private report per protocol into <dir> (see disclose.ts)
+//   bun run scan score           score every saved target with method v0.1 (see score.ts and METHOD.md)
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { isAddress } from 'viem'
 import { CHAIN_KEYS, type ChainKey } from './chains'
@@ -14,6 +15,7 @@ import { axisLine, reassess, render, scanTarget } from './scan'
 import { TARGETS } from './targets'
 import { usd, valueAtRisk } from './value'
 import { writePackets } from './disclose'
+import { scoreTarget } from './score'
 
 async function assessSaved() {
   const files = (await readdir('out')).filter((f) => f.endsWith('.json')).sort()
@@ -52,6 +54,15 @@ async function main() {
   const arg = process.argv[2]
   if (arg === 'assess') return assessSaved()
   if (arg === 'value') return addValues(process.argv[3])
+  if (arg === 'score') {
+    const files = (await readdir('out')).filter((f) => f.endsWith('.json')).sort()
+    for (const f of files) {
+      const r = JSON.parse(await readFile(`out/${f}`, 'utf8'))
+      const s = scoreTarget(r)
+      console.log(`${String(s.score).padStart(3)} ${s.letter}${s.uncertain ? '?' : ' '} ${r.id}`)
+    }
+    return
+  }
   if (arg === 'disclose') {
     const folder = process.argv[3]
     if (!folder) throw new Error('usage: scan disclose <folder>')

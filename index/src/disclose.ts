@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { CRITICAL, describeDelay, type RoleAssessment } from './assess'
 import type { Node } from './resolve'
 import type { RoleResult, TargetResult } from './scan'
+import { scoreTarget } from './score'
 import { usd } from './value'
 
 /** The universe grouped by who can act on the findings. */
@@ -111,6 +112,10 @@ export function renderTarget(r: TargetResult): string {
   const lines: string[] = []
   lines.push(`### ${r.name} on ${r.chain} (\`${r.id}\`)`, '')
   lines.push(`Contract \`${r.address}\`, scanned at block ${r.blockNumber} (${r.scannedAt}).`)
+  const s = scoreTarget(r)
+  lines.push(
+    `Score (method ${s.method}): **${s.score}, ${s.letter}**${s.uncertain ? ' (a deciding grade is a worst case)' : ''}. How it is computed: https://github.com/LAMPDAVY/davylamp/blob/main/index/METHOD.md`,
+  )
   const v = r.valueAtRisk
   if (v) {
     lines.push(
