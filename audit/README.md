@@ -44,7 +44,7 @@ The freeze commit will be named here; until then, `main`.
 | `script/DavyDeployer.sol` | 157 | Deployment through CreateX CREATE3; every address must equal the one predicted in `deployments/<network>.json`. Optional: in scope if the quote allows. |
 | **Total** | **732** (+157) | |
 
-**Out of scope:** `src/training/DavyTrainingGround.sol` (testnet only, holds no value, cannot touch any level),
+**Out of scope:** `src/token/DavyTeamVesting.sol` (locks the team's $DAVY; the token is kept off the security path and no lamp, relay, mirror or guard reads it), `src/training/DavyTrainingGround.sol` (testnet only, holds no value, cannot touch any level),
 `src/examples/GuardedVault.sol` (documentation example), tests, the off-chain keeper, site, index scanner,
 Rust verifier and solver. Findings there are welcome but not expected.
 
